@@ -1,0 +1,146 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "Local Integrability Implies Temperedness for Reciprocals of Polynomials (MathOverflow 263092)"
+  description: >-
+    Unconditional affirmative Lean 4 resolution of MathOverflow question 263092
+    and Mathematics Stack Exchange question 2106303 (posed by Maurizio Barbato
+    in January-February 2017), together with a complete, self-contained Lean 4
+    formalization of the global Bernstein-Sato polynomial functional equation
+    and companion AMS LaTeX paper in paper/mathoverflow_263092.tex. Proves that
+    for every dimension n >= 0 and every complex polynomial P in n variables,
+    whenever the reciprocal H(x) = P(x)^{-1} (set to 0 on the real zero locus)
+    is locally Lebesgue integrable on R^n, there exists M in N such that
+    |H(x)| (1 + ||x||^2)^{-M} is globally Lebesgue integrable on R^n; hence
+    H * phi is globally integrable for every Schwartz function phi in S(R^n, C),
+    and L(phi) = int H(x) phi(x) dx is a continuous C-linear functional on
+    S(R^n, C). More generally, proves weighted global L^1 integrability of
+    ||P(x)||^{-beta} (1 + ||x||^2)^{-M} for every real exponent beta > 0 with
+    ||P||^{-beta} locally integrable, avoiding resolution of singularities via
+    the Bernstein filtration, Joseph's commutator-induction dimension bound,
+    parametric holomorphicity against weighted radial spline cutoffs, iterated
+    removable-singularity pole cancellation, and monotone convergence.
+  authors:
+    - "Shubham Milind Phal"
+    - "Gemini (Google DeepMind)"
+  license: "Apache-2.0"
+  responsible_maintainers:
+    - "Shubham Milind Phal"
+
+classification:
+  arxiv: ["math.FA", "math.AG", "math.CA", "math.RA"]
+  msc2020: ["46F10", "32S40", "16S32", "26D15", "46F05"]
+
+sources:
+  - title: "Local Integrability Implies Temperedness for Reciprocals of Polynomials"
+    authors:
+      - "Shubham Milind Phal"
+      - "Gemini (Google DeepMind)"
+    type: "original-proof"
+    location: "paper/mathoverflow_263092.tex"
+    relationship: "other"
+    note: "Unconditional affirmative proof of MathOverflow question 263092 (and Mathematics Stack Exchange question 2106303), sharp weighted global L^1 integrability theorem for all locally integrable negative powers ||P(x)||^{-beta} (beta > 0), self-contained proof of the global Bernstein-Sato functional equation over R via the Bernstein filtration and Joseph's commutator-induction lemma, and standalone AMS LaTeX paper (paper/mathoverflow_263092.tex, paper/mathoverflow_263092.pdf)."
+    license: "Apache-2.0"
+    author_endorsement: "participated"
+  - title: "Does the reciprocal of a polynomial define a tempered distribution when it is locally integrable?"
+    contributors:
+      - name: "Maurizio Barbato"
+        role: "problem-proposer"
+    id: "https://mathoverflow.net/questions/263092"
+    type: "web post"
+    location: "https://mathoverflow.net/questions/263092"
+    relationship: "background"
+    note: "MathOverflow question 263092 (February 2017; earlier posted as Mathematics Stack Exchange question 2106303 in January 2017) asking whether a locally integrable reciprocal of a multivariate complex polynomial always defines a tempered distribution on R^n."
+    license: "CC-BY-SA-3.0"
+    author_endorsement: "not-contacted"
+  - title: "The analytic continuation of generalized functions with respect to a parameter"
+    authors:
+      - "Joseph N. Bernstein"
+    id: "https://doi.org/10.1007/BF01077645"
+    type: "article"
+    location: "Functional Analysis and Its Applications 6 (1972), no. 4, 273-285"
+    relationship: "background"
+    note: "Introduces the Bernstein filtration on the Weyl algebra and the global polynomial functional equation D(s, x, d_x)(F^{s+1}) = b(s) F^s to obtain meromorphic continuation of complex powers of polynomials in tempered distributions without resolution of singularities."
+    license: "unknown"
+    author_endorsement: "not-contacted"
+  - title: "A generalization of the Gelfand-Kirillov conjecture"
+    authors:
+      - "Anthony Joseph"
+    id: "https://doi.org/10.2307/2374020"
+    type: "article"
+    location: "American Journal of Mathematics 99 (1977), no. 6, 1151-1165"
+    relationship: "background"
+    note: "Source of the elementary commutator-induction dimension argument (cf. Coutinho, A Primer of Algebraic D-Modules, Cambridge University Press, 1995, Chs. 9-10) underlying our self-contained formalization of the Bernstein-Sato functional equation."
+    license: "unknown"
+    author_endorsement: "not-contacted"
+  - title: "On the division of distributions by polynomials"
+    authors:
+      - "Lars Hormander"
+    id: "https://doi.org/10.1007/BF02589517"
+    type: "article"
+    location: "Arkiv for Matematik 3 (1958), 555-568"
+    relationship: "background"
+    note: "Establishes the division of tempered distributions by polynomials and the polynomial-distance lower bound on |P(x)| cited in MathOverflow question 263092."
+    license: "unknown"
+    author_endorsement: "not-contacted"
+
+status:
+  scope: >-
+    Complete, self-contained, unconditional formalization of the global real
+    Bernstein-Sato functional equation for every nonzero multivariate real
+    polynomial, weighted global L^1 integrability for every locally integrable
+    negative power ||P(x)||^{-beta} (beta > 0) of every multivariate complex
+    polynomial, global integrability and continuity of L(phi) = int H(x) phi(x) dx
+    across the entire Schwartz space S(R^n, C), and the affirmative resolution
+    of MathOverflow question 263092 for all n >= 0.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
+
+automation:
+  methods:
+    - method: "agent"
+      models: ["Gemini"]
+      framework: "Google DeepMind multi-agent proving harness"
+      tool_setup: "Gemini multi-agent system formalizing the Weyl algebra action and Bernstein-Sato functional equation via Joseph's filtration bound, uniform radial spline cutoff estimates, parametric holomorphicity, iterated pole cancellation, and weighted L^1 / Schwartz-space theorems in Lean 4, with independent referee and comparator verification and companion AMS LaTeX paper authoring."
+      cost:
+        wall_time: "approximately 60 minutes end-to-end"
+        spend_usd: "not tracked"
+        hardware: "cloud compute"
+      prompting_notes: "Problem sourced from MathOverflow question 263092; formalized over 17 minimal Mathlib imports without sorry, decide, native_decide, maxHeartbeats overrides, or non-standard axioms."
+  spend_usd: "not tracked"
+  notes: "Human author directed problem selection, prior-art verification, and submission review; Gemini agents developed the uniform pole-cancellation weighted-L^1 proof and self-contained Bernstein-Sato formalization, wrote Mathoverflow263092.lean, and prepared paper/mathoverflow_263092.tex."
+
+fidelity:
+  divergences: "none known"
+
+review:
+  status: "self-assessed"
+  reviewers:
+    - "Shubham Milind Phal"
+  notes: "Verified via the Lean 4 kernel and comparator against a 103-line pure-Mathlib Challenge.lean across all four exported theorems (zero sorry, zero decide or native_decide, zero maxHeartbeats overrides, strictly standard axioms propext, Classical.choice, Quot.sound), verbatim statement-fidelity audit against Maurizio Barbato's MathOverflow question 263092, and programmatic declaration-level alignment check against paper/mathoverflow_263092.tex."
+
+alignment:
+  namespace: "Mathoverflow263092"
+  statements:
+    - source: "Corollary 1.2 (paper/mathoverflow_263092.tex); affirmative resolution of MathOverflow 263092"
+      lean: "Mathoverflow263092.mathoverflow_263092"
+      module: "Mathoverflow263092"
+      status: "proved"
+      note: "Proves for every n : Nat and P : MvPolynomial (Fin n) C that if recipPoly n P is locally integrable on R^n, then there exists a continuous C-linear functional L on SchwartzMap R^n C agreeing with int recipPoly n P x * phi x on all compactly supported Schwartz functions."
+    - source: "Corollary 1.2 (paper/mathoverflow_263092.tex); absolute integrability and representation on all Schwartz functions"
+      lean: "Mathoverflow263092.mathoverflow_263092_all_schwartz"
+      module: "Mathoverflow263092"
+      status: "proved"
+      note: "Proves under the same local integrability hypothesis that x |-> recipPoly n P x * phi x is globally Lebesgue integrable and L(phi) = int recipPoly n P x * phi x for every Schwartz function phi in S(R^n, C)."
+    - source: "Theorem 1.1 (paper/mathoverflow_263092.tex); sharp weighted global L^1 integrability for all beta > 0"
+      lean: "Mathoverflow263092.integrable_rpow_norm_poly_weight"
+      module: "Mathoverflow263092"
+      status: "proved"
+      note: "Proves for every n : Nat, P : MvPolynomial (Fin n) C, and real beta > 0 that local integrability of ||P(x)||^{-beta} on R^n implies global Lebesgue integrability of ||P(x)||^{-beta} (1 + ||x||^2)^{-M} for some M : Nat."
+    - source: "Theorem 1.3 (paper/mathoverflow_263092.tex); global real Bernstein-Sato polynomial functional equation"
+      lean: "Mathoverflow263092.bernstein_sato_functional_equation"
+      module: "Mathoverflow263092"
+      status: "proved"
+      note: "Proves from first principles for every n : Nat and nonzero F : MvPolynomial (Fin n) R the existence of a nonzero polynomial b in R[s] and a polynomial differential operator D(s, x, d_x) of order <= D satisfying D(s, x, d_x)(F(x)_+^{s+1}) = b(s) F(x)_+^s pointwise on R^n for all Re(s) > D."

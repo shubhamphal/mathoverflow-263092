@@ -1,0 +1,1265 @@
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{array,booktabs}
+\usepackage[margin=1in]{geometry}
+\usepackage{microtype}
+\usepackage[hidelinks]{hyperref}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\numberwithin{equation}{section}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Sch}{\mathcal{S}}
+\newcommand{\cM}{\mathcal{M}}
+\newcommand{\cI}{\mathcal{I}}
+\newcommand{\cC}{\mathcal{C}}
+\newcommand{\leandecl}[2]{\texttt{#1} (line~#2)}
+
+\title[Local Integrability Implies Temperedness for Polynomial Reciprocals]{Local Integrability Implies Temperedness for\\Reciprocals of Polynomials}
+
+\author{Shubham Milind Phal}
+\author{Gemini (Google DeepMind)}
+
+\subjclass[2020]{Primary 46F10, 32S40; Secondary 16S32, 26D15, 32A70, 46F05}
+\keywords{Tempered distribution, Schwartz space, reciprocal of a polynomial, weighted
+integrability, Bernstein--Sato polynomial, Weyl algebra, Bernstein filtration, analytic
+continuation}
+
+\begin{document}
+
+\begin{abstract}
+Let $P \in \C[x_1, \dots, x_n]$ be a complex polynomial in $n$ variables, and define
+$H : \R^n \to \C$ by $H(x) = P(x)^{-1}$ when $P(x) \ne 0$ and $H(x) = 0$ when $P(x) = 0$.
+Answering MathOverflow Question~263092 (and Mathematics Stack Exchange Question~2106303,
+posed by Maurizio Barbato in 2017) unconditionally in the affirmative, we prove that if
+$H \in L^1_{\mathrm{loc}}(\R^n)$, then there exists $M \in \N$ such that
+\[
+  \int_{\R^n} |H(x)| \, (1 + \|x\|^2)^{-M} \, dx < \infty.
+\]
+Consequently, for every Schwartz test function $\varphi \in \Sch(\R^n, \C)$, the product
+$H \varphi$ is globally Lebesgue integrable on $\R^n$, and the canonical linear functional
+$L(\varphi) = \int_{\R^n} H(x) \varphi(x) \, dx$ defines a tempered distribution
+$L \in \Sch'(\R^n, \C)$. More generally, for every real exponent $\beta > 0$ and every
+$P \in \C[x_1, \dots, x_n]$, local integrability of $\|P(x)\|^{-\beta}$ on $\R^n$ implies
+global integrability of $\|P(x)\|^{-\beta} (1 + \|x\|^2)^{-M}$ for some $M \in \N$. The
+proof avoids resolution of singularities: we establish the algebraic and pointwise
+Bernstein--Sato functional equation $D(s, x, \partial_x)(F_+^{s+1}) = b(s) F_+^s$ from
+first principles via the Bernstein filtration and Joseph's commutator-induction dimension
+bound, apply it to $F = (\mathrm{Re}\,P)^2 + (\mathrm{Im}\,P)^2$, and combine uniform
+parametric holomorphicity against weighted radial spline cutoffs with iterated pole
+cancellation at $s_0 = -\beta/2$, the maximum modulus principle, and monotone convergence.
+Every result in this paper, including the general real Bernstein--Sato functional equation,
+has been machine-verified in Lean~4 with Mathlib using only the standard axioms.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction and Main Results}\label{sec:intro}
+
+Let $n \in \N$ be a nonnegative integer, let $\R^n$ carry its standard Euclidean norm
+$\|x\| = (\sum_{i=1}^n x_i^2)^{1/2}$ and Lebesgue measure $dx$, and let
+$P \in \C[x_1, \dots, x_n]$ be a complex polynomial evaluated at real arguments. Denote the
+real zero locus of $P$ by
+\[
+  Z_{\R}(P) = \{x \in \R^n : P(x) = 0\},
+\]
+and define the truncated reciprocal $H : \R^n \to \C$ by
+\begin{equation}\label{eq:def-H}
+  H(x) =
+  \begin{cases}
+    P(x)^{-1} & \text{if } P(x) \ne 0, \\
+    0 & \text{if } P(x) = 0.
+  \end{cases}
+\end{equation}
+When $P \ne 0$, the set $Z_{\R}(P)$ has Lebesgue measure zero, so the value assigned on
+$Z_{\R}(P)$ does not affect any Lebesgue integral. Whenever
+$H \in L^1_{\mathrm{loc}}(\R^n)$, the formula
+\[
+  T(\varphi) = \int_{\R^n} H(x) \varphi(x) \, dx,
+  \qquad \varphi \in C_c^{\infty}(\R^n, \C),
+\]
+defines a distribution on $\R^n$ in the sense of Schwartz~\cite{Schwartz1966}. In
+January--February~2017, Maurizio Barbato asked on Mathematics Stack
+Exchange~\cite{MSE2106303} and MathOverflow~\cite{MO263092} whether local integrability of
+$H$ on $\R^n$ always implies that $T$ extends to a tempered distribution, that is, a
+continuous $\C$-linear functional on the Schwartz space $\Sch(\R^n, \C)$.
+
+The interaction between local singularities and behavior at infinity makes the problem
+genuinely delicate. When $Z_{\R}(P) = \emptyset$, even though $|P(x)|$ need not have a
+positive uniform lower bound---for instance, $P(x, y) = x^2 + (x y - 1)^2$ satisfies
+$P(y^{-1}, y) = y^{-2} \to 0$ along the hyperbola $x y = 1$---the classical inequality of
+H\"ormander~\cite[Lemma~2]{Hormander1958} furnishes constants $c, \mu > 0$ such that
+$|P(x)| \ge c (1 + \|x\|^2)^{-\mu}$ for all $x \in \R^n$, which forces
+$|H(x)| (1 + \|x\|^2)^{-M} \in L^1(\R^n)$ for $M > \mu + n/2$ (as already observed
+in~\cite[Note~(3)]{MO263092}). When $Z_{\R}(P) \ne \emptyset$, however, the division
+inequality of H\"ormander~\cite{Hormander1958} and \L{}ojasiewicz~\cite{Lojasiewicz1959}
+takes the form
+\[
+  |P(x)| \ge c \, (1 + \|x\|^2)^{-\mu} \, \mathrm{dist}\bigl(x, Z_{\R}(P)\bigr)^{\nu}
+  \qquad (x \in \R^n),
+\]
+with an exponent $\nu > 0$ that may exceed the codimension of $Z_{\R}(P)$. Together with
+division of distributions (H\"ormander~\cite{Hormander1958},
+\L{}ojasiewicz~\cite{Lojasiewicz1959}, Atiyah~\cite{Atiyah1970}), this inequality guarantees
+the existence of \emph{some} tempered solution $S \in \Sch'(\R^n, \C)$ to $P S = 1$
+involving regularized or principal-value derivatives of $\varphi$, but it does not identify
+$S$ with the distribution $T$ on $C_c^{\infty}(\R^n, \C)$, nor does it control the
+\emph{unsigned} Lebesgue integral $\int_{\R^n} |P(x)|^{-1} (1 + \|x\|^2)^{-M} \, dx$ when
+$Z_{\R}(P)$ has non-isolated, unbounded, or asymptotically narrowing real fibers---as in
+$P(x, y) = (x - 1) + i (x y - 1)^m$ or $P(x, y, z) = (x - z^a) + i (y - z^b)$.
+
+We prove unconditionally that local integrability alone implies global polynomial-weight
+$L^1$ integrability for every negative power $\|P(x)\|^{-\beta}$ ($\beta > 0$), thereby
+resolving MathOverflow Question~263092 in a strengthened form.
+
+\begin{theorem}[Sharp weighted-$L^1$ integrability]\label{thm:weighted}
+Let $n \in \N$, let $P \in \C[x_1, \dots, x_n]$, and let $\beta > 0$ be a real number.
+Define $G_{\beta} : \R^n \to \R$ by $G_{\beta}(x) = \|P(x)\|^{-\beta}$ if $P(x) \ne 0$ and
+$G_{\beta}(x) = 0$ if $P(x) = 0$. If $G_{\beta} \in L^1_{\mathrm{loc}}(\R^n)$, then there
+exists $M \in \N$ such that
+\begin{equation}\label{eq:weighted-L1}
+  \int_{\R^n} G_{\beta}(x) \, (1 + \|x\|^2)^{-M} \, dx < \infty.
+\end{equation}
+\end{theorem}
+
+\begin{corollary}[Affirmative resolution of MathOverflow~263092]\label{cor:main}
+Let $n \in \N$ and $P \in \C[x_1, \dots, x_n]$, and define $H : \R^n \to \C$
+by~\eqref{eq:def-H}. If $H \in L^1_{\mathrm{loc}}(\R^n)$, then
+$H \varphi \in L^1(\R^n, \C)$ for every Schwartz function $\varphi \in \Sch(\R^n, \C)$, and
+the linear functional
+\begin{equation}\label{eq:def-L}
+  L : \Sch(\R^n, \C) \to \C, \qquad
+  L(\varphi) = \int_{\R^n} H(x) \varphi(x) \, dx,
+\end{equation}
+is continuous on $\Sch(\R^n, \C)$. In particular, $L(\varphi) = \int_{\R^n} H(x) \varphi(x) \, dx$
+for every compactly supported $\varphi \in \Sch(\R^n, \C)$.
+\end{corollary}
+
+In the accompanying Lean~4 formalization \texttt{Mathoverflow263092.lean}, Theorem~\ref{thm:weighted}
+is proved as \leandecl{integrable\_rpow\_norm\_poly\_weight}{4275}, the global Schwartz
+integrability and continuity statement of Corollary~\ref{cor:main} is proved as
+\leandecl{mathoverflow\_263092\_all\_schwartz}{4362}, and the direct answer to
+MathOverflow~263092 is proved as \leandecl{mathoverflow\_263092}{4449}.
+
+As the algebraic engine of Theorem~\ref{thm:weighted}, we prove and formalize from scratch
+the global polynomial Bernstein--Sato functional equation over $\R$. For a real number $t$
+and a complex exponent $z \in \C$, write $t_+^z = t^z = \exp(z \log t)$ when $t > 0$ and
+$t_+^z = 0$ when $t \le 0$. For multi-indices $\gamma, \alpha \in \N^n$, write
+$|\alpha| = \sum_{i=1}^n \alpha_i$, $x^{\gamma} = \prod_{i=1}^n x_i^{\gamma_i}$, and
+$\partial_x^{\alpha} = \partial_{x_1}^{\alpha_1} \cdots \partial_{x_n}^{\alpha_n}$.
+
+\begin{theorem}[Bernstein--Sato functional equation~{\cite{Bernstein1972}}]\label{thm:bs}
+Let $n \in \N$ and let $F \in \R[x_1, \dots, x_n]$ be a nonzero polynomial. There exist a
+nonzero univariate polynomial $b \in \R[s]$, an integer $D \in \N$, a finite index set
+$S \subset \N^n \times \N^n$ with $|\alpha| \le D$ for all $(\gamma, \alpha) \in S$, and
+polynomials $q_{\gamma, \alpha} \in \R[s]$ such that for every $s \in \C$ with
+$\mathrm{Re}(s) > D$ and every $x \in \R^n$,
+\begin{equation}\label{eq:bs}
+  \sum_{(\gamma, \alpha) \in S} q_{\gamma, \alpha}(s) \, x^{\gamma} \,
+    \partial_x^{\alpha}\bigl(F(x)_+^{s+1}\bigr)
+  = b(s) \, F(x)_+^s.
+\end{equation}
+\end{theorem}
+
+Theorem~\ref{thm:bs} is formalized as
+\leandecl{bernstein\_sato\_functional\_equation}{4136}.
+
+\subsection*{Relation to prior literature and proof overview}
+Answering a question posed by I.~M.~Gel'fand (see Gel'fand and
+Shilov~\cite{GelfandShilov1964}), the meromorphic continuation of complex powers
+$s \mapsto F_+^s$ as distributions was first obtained via Hironaka's resolution of
+singularities by Bernstein and Gel'fand~\cite{BernsteinGelfand1969} and independently by
+Atiyah~\cite{Atiyah1970}. In his foundational 1972 paper~\cite{Bernstein1972} (see also
+his earlier note~\cite{Bernstein1971}), I.~N.~Bernstein established the global functional
+equation~\eqref{eq:bs} by introducing the Bernstein filtration on the Weyl algebra
+$A_n(K)$ over $K = \mathrm{Frac}(\R[s])$, thereby obtaining meromorphic continuation of
+$s \mapsto F_+^s$ directly in the space $\Sch'(\R^n)$ of tempered distributions without
+desingularization. Rationality of the roots of the minimal $b$-function was later proved by
+Kashiwara~\cite{Kashiwara1976}, while Joseph~\cite{Joseph1977} introduced an elementary
+commutator-induction argument that establishes Bernstein's dimension inequality without
+Hilbert polynomials; see the textbook expositions in Bj\"ork~\cite[Ch.~1]{Bjork1979},
+Coutinho~\cite[Chs.~9--10]{Coutinho1995}, and Igusa~\cite[Ch.~5]{Igusa2000}.
+
+Theorem~\ref{thm:weighted} extracts a quantitative, unsigned weighted-$L^1$ consequence
+from Bernstein's functional equation applied to the nonnegative real polynomial
+$F = (\mathrm{Re}\,P)^2 + (\mathrm{Im}\,P)^2 = \|P\|^2$ at the exponent $\eta = \beta/2$.
+The central analytic point is that the Bernstein--Sato polynomial $b(s)$ \emph{may vanish}
+at $s_0 = -\eta$ even when $F^{-\eta} \in L^1_{\mathrm{loc}}(\R^n)$: for example, for
+$Q(x) = x_1^2 + x_2^2 + x_3^2$ at $s_0 = -1$, one has
+$\Delta(Q^{s+1}) = 2(s + 1)(2s + 3) Q^s$, so $b(-1) = 0$ with multiplicity $k = 1$, yet
+$\|x\|^{-2} \in L^1_{\mathrm{loc}}(\R^3)$ (see Section~\ref{sec:remarks}). Thus one cannot
+simply divide~\eqref{eq:bs} by $b(s_0)$.
+
+Instead, to step from a known weighted-integrable exponent $\eta' \in [0, \eta]$ with
+$\eta - 1 < \eta'$ up to $\eta$ (with $\eta' = 0$ already covering $\eta = 1/2$, i.e.\
+$\beta = 1$), we test~\eqref{eq:bs} against a family of nonnegative compactly supported
+weighted radial spline cutoffs
+\[
+  \psi_{M, k_{\mathrm{cut}}, R}(x)
+  = (1 + \|x\|^2)^{-M} \max\Bigl(0, \, 1 - \frac{\|x\|^2}{R^2}\Bigr)^{k_{\mathrm{cut}}},
+  \qquad R \ge 1,
+\]
+with $k_{\mathrm{cut}} = D + 2$ and $M$ chosen sufficiently large relative to the known
+weight exponent $M'$, $\deg(F)$, the maximum $x$-degree in $S$, and $n$. For each fixed
+$R \ge 1$, the integral $I_R(s) = \int_{\R^n} F(x)_+^s \psi_{M, k_{\mathrm{cut}}, R}(x) \, dx$
+is holomorphic on $\{\mathrm{Re}(s) > -\eta\}$ and converges as $s \to s_0^+$ along the real
+axis to the \emph{finite} nonnegative quantity $I_R(s_0)$, because $F^{-\eta}$ is locally
+integrable and $\psi_{M, k_{\mathrm{cut}}, R}$ has compact support. Meanwhile, integrating
+the left-hand side of~\eqref{eq:bs} by parts defines a function $J_R(s)$ that is
+holomorphic on the strictly larger half-plane $\{\mathrm{Re}(s) > -(\eta' + 1)\}$ and
+equals $b(s) I_R(s)$ on $\{\mathrm{Re}(s) > -\eta\}$ by analytic continuation from
+$\{\mathrm{Re}(s) > D\}$. Factoring $b(s) = (s - s_0)^k B_1(s)$ with $B_1(s_0) \ne 0$, the
+finiteness of $\lim_{\varepsilon \to 0^+} B_1(s_0 + \varepsilon) I_R(s_0 + \varepsilon)$
+forces $J_R$ to vanish to order at least $k$ at $s_0$. Repeated removable-singularity
+division by $s - s_0$ and the maximum modulus principle on a fixed circle
+$\partial B(s_0, \rho)$ (independent of $R$, and lying in
+$\{-\eta' \le \mathrm{Re}(s + 1) \le 2\}$) yield
+$|B_1(s_0)| I_R(s_0) \le \rho^{-k} \sup_{\partial B(s_0, \rho)} |J_R| \le \rho^{-k} C_*$,
+with $C_*$ completely independent of $R \ge 1$. Letting $R \to \infty$ by monotone
+convergence proves $\int_{\R^n} F(x)^{-\eta} (1 + \|x\|^2)^{-M} \, dx < \infty$.
+
+\subsection*{Organization}
+Section~\ref{sec:bs} establishes the algebraic and pointwise Bernstein--Sato functional
+equation (Theorem~\ref{thm:bs}) from first principles. Section~\ref{sec:cutoffs} develops
+coordinate integration by parts, uniform derivative estimates for the radial spline cutoffs
+$\psi_{M, k, R}$, parametric holomorphicity and boundary continuity of
+$\int F_+^s \varphi$, and the iterated pole-cancellation inequality.
+Section~\ref{sec:main} proves the one-step weighted-$L^1$ upgrade, deduces
+Theorem~\ref{thm:weighted} and Corollary~\ref{cor:main}, and extends the theorem to all
+$\beta > 0$. Section~\ref{sec:remarks} discusses sharpness and illustrative examples, and
+Section~\ref{sec:lean} documents the Lean~4 verification.
+
+\section{Self-Contained Proof of the Bernstein--Sato Equation}\label{sec:bs}
+
+Fix $n \in \N$ and a nonzero polynomial $F \in \R[x_1, \dots, x_n]$ of total degree
+$d_F = \deg(F)$. Write $P_s = \R[s]$ for the univariate polynomial ring in an indeterminate
+$s$, $K = \mathrm{Frac}(P_s)$ for its fraction field (of characteristic zero), and
+$R_x = K[x_1, \dots, x_n]$ (\leandecl{Ps}{126}, \leandecl{Ks}{127}, \leandecl{Rx}{128}).
+Since the canonical embedding $\R \hookrightarrow K$ is injective
+(\leandecl{realToKs\_injective}{134}), the lifted polynomial $F \in R_x$ is nonzero and has
+total degree at most $d_F$ (\leandecl{liftRealPoly\_ne\_zero}{146},
+\leandecl{totalDegree\_liftRealPoly\_le}{175}). Form the localization
+\[
+  \cM = R_x[F^{-1}],
+\]
+viewed as a $K$-vector space modeling the formal module $K[x_1, \dots, x_n, F^{-1}] F^s$
+(\leandecl{LocMod}{183}). Every element of $\cM$ can be written as $g / F^r$ with
+$g \in R_x$ and $r \in \N$ (\leandecl{mkF}{187}, \leandecl{exists\_mkF}{233}); since $R_x$
+is an integral domain and $F \ne 0$, we have $g_1 / F^{r_1} = g_2 / F^{r_2}$ in $\cM$ if
+and only if $g_1 F^{r_2} = g_2 F^{r_1}$ in $R_x$ (\leandecl{mkF\_eq\_iff}{192}).
+
+\subsection{Weyl algebra action on \texorpdfstring{$\cM$}{M}}
+
+For each $i \in \{1, \dots, n\}$, define operators $X_i, \partial_i$ on $\cM$ by
+\begin{equation}\label{eq:weyl-ops}
+  X_i\Bigl(\frac{g}{F^r}\Bigr) = \frac{x_i g}{F^r},
+  \qquad
+  \partial_i\Bigl(\frac{g}{F^r}\Bigr)
+  = \frac{(\partial_{x_i} g) F + (s - r) g (\partial_{x_i} F)}{F^{r+1}}
+\end{equation}
+(\leandecl{mulOp}{346}, \leandecl{derivOp}{276}).
+
+\begin{lemma}[Weyl commutation relations]\label{lem:weyl-comm}
+For all $i, j \in \{1, \dots, n\}$, the maps $X_i$ and $\partial_i$ are well-defined
+$K$-linear endomorphisms of $\cM$ satisfying
+\[
+  [X_i, X_j] = 0, \qquad [\partial_i, \partial_j] = 0, \qquad
+  [\partial_i, X_j] = \delta_{ij} \, \mathrm{id}_{\cM}.
+\]
+\end{lemma}
+
+\begin{proof}
+Suppose $g_1 F^{r_2} = g_2 F^{r_1}$ in $R_x$. Applying $\partial_{x_i}$, using
+$\partial_{x_i}(F^r) = r F^{r-1} \partial_{x_i} F$ (\leandecl{pderiv\_pow}{106}), and
+multiplying by $F$ yields
+\[
+  (\partial_{x_i} g_1) F^{r_2 + 1} + r_2 g_1 F^{r_2} (\partial_{x_i} F)
+  = (\partial_{x_i} g_2) F^{r_1 + 1} + r_1 g_2 F^{r_1} (\partial_{x_i} F).
+\]
+Multiplying through by $F$ and then adding
+$(s - r_1 - r_2)(g_1 F^{r_2}) F (\partial_{x_i} F)
+= (s - r_1 - r_2)(g_2 F^{r_1}) F (\partial_{x_i} F)$ gives
+\[
+  \bigl((\partial_{x_i} g_1) F + (s - r_1) g_1 (\partial_{x_i} F)\bigr) F^{r_2 + 1}
+  = \bigl((\partial_{x_i} g_2) F + (s - r_2) g_2 (\partial_{x_i} F)\bigr) F^{r_1 + 1},
+\]
+so $\partial_i$ is independent of the choice of representative
+(\leandecl{rawDeriv\_congr}{245}). Additivity and $K$-linearity over a common denominator
+follow directly, as does well-definedness of $X_i$ and $[X_i, X_j] = 0$
+(\leandecl{derivOp\_mkF}{335}, \leandecl{mulOp\_mkF}{354}, \leandecl{mulOp\_comm}{361}).
+
+For $[\partial_i, \partial_j] = 0$, computing $\partial_i(\partial_j(g / F^r))$ gives a
+fraction over $F^{r+2}$ with numerator
+\[
+  (\partial_{x_i} \partial_{x_j} g) F^2
+  + (s - r)\bigl((\partial_{x_i} g)(\partial_{x_j} F)
+    + (\partial_{x_j} g)(\partial_{x_i} F)
+    + g (\partial_{x_i} \partial_{x_j} F)\bigr) F
+  + (s - r)(s - r - 1) g (\partial_{x_i} F)(\partial_{x_j} F),
+\]
+which is symmetric in $i$ and $j$ because $\partial_{x_i} \partial_{x_j} = \partial_{x_j} \partial_{x_i}$
+on $R_x$ (\leandecl{pderiv\_comm}{75}, \leandecl{derivOp\_comm}{367}). Finally, the
+$(s - r)$-terms cancel in $(\partial_i X_j - X_j \partial_i)(g / F^r)$, leaving
+\[
+  \frac{\bigl(\partial_{x_i}(x_j g) - x_j \partial_{x_i} g\bigr) F}{F^{r+1}}
+  = \frac{\delta_{ij} g F}{F^{r+1}}
+  = \delta_{ij} \frac{g}{F^r},
+\]
+which proves $[\partial_i, X_j] = \delta_{ij} \, \mathrm{id}_{\cM}$
+(\leandecl{derivOp\_mulOp\_comm}{387}).
+\end{proof}
+
+For multi-indices $\gamma, \alpha \in \N^n$, define the normally ordered Weyl monomial
+(\leandecl{weylMon}{504})
+\[
+  W_{\gamma, \alpha}
+  = \Bigl(\prod_{j=1}^n X_j^{\gamma_j}\Bigr)
+    \Bigl(\prod_{j=1}^n \partial_j^{\alpha_j}\Bigr)
+  \in \mathrm{End}_K(\cM),
+\]
+where the factors inside each product commute pairwise by Lemma~\ref{lem:weyl-comm}
+(\leandecl{finsetOpProd}{453}). Induction on the exponent yields
+$[\partial_i^a, X_j] = \delta_{ij} a \partial_i^{a-1}$ and
+$[\partial_i, X_j^c] = \delta_{ij} c X_j^{c-1}$ (\leandecl{derivOp\_pow\_\allowbreak{}mulOp\_sub}{409},
+\leandecl{derivOp\_mulOp\_pow\_sub}{431}), whence for every $i \in \{1, \dots, n\}$,
+\begin{equation}\label{eq:weyl-mon-comm}
+  [W_{\gamma, \alpha}, X_i] = \alpha_i \, W_{\gamma, \alpha - e_i},
+  \qquad
+  [\partial_i, W_{\gamma, \alpha}] = \gamma_i \, W_{\gamma - e_i, \alpha}
+\end{equation}
+(\leandecl{weylMon\_comm\_mulOp}{516}, \leandecl{weylMon\_comm\_derivOp}{566}), where $e_i$
+is the $i$-th standard basis vector and the right-hand side is understood as $0$ when
+$\alpha_i = 0$ or $\gamma_i = 0$. A $K$-subspace $A \subseteq \cM$ is called
+\emph{Weyl-invariant} (\leandecl{IsWeylInv}{938}) if $X_i(A) \subseteq A$ and
+$\partial_i(A) \subseteq A$ for all $1 \le i \le n$; any such subspace satisfies
+$W_{\gamma, \alpha}(A) \subseteq A$ for all $\gamma, \alpha \in \N^n$.
+
+\subsection{Bernstein filtration and Joseph's dimension bound}
+
+For each $k \in \N$, define the finite index set of Weyl degree at most $k$
+(\leandecl{weylDeg}{643}, \leandecl{weylIdx}{647})
+\[
+  \cI_k = \{(\gamma, \alpha) \in \N^n \times \N^n : |\gamma| + |\alpha| \le k\},
+\]
+and the finite-dimensional $K$-subspace $\Gamma_k \subseteq \cM$ (\leandecl{gammaSub}{690})
+\[
+  \Gamma_k = \mathrm{span}_K\Bigl\{\frac{x^{\mu}}{F^k} :
+    \mu \in \N^n, \; |\mu| \le (d_F + 1) k\Bigr\}.
+\]
+In particular, any fraction $g / F^k$ with $g \in R_x$ and $\deg(g) \le (d_F + 1) k$ lies
+in $\Gamma_k$ (\leandecl{mkF\_mem\_gammaSub}{699}).
+
+\begin{lemma}[Properties of the Bernstein filtration]\label{lem:filtration}
+For all $k, d, q \in \N$:
+\begin{enumerate}
+  \item $|\cI_{2 n q}| \ge q^{2n}$ \textup{(\leandecl{card\_weylIdx\_ge}{662})};
+  \item $\dim_K(\Gamma_k) \le \bigl((d_F + 1) k + 1\bigr)^n$
+    \textup{(\leandecl{finrank\_gammaSub\_le}{737})};
+  \item $\Gamma_k \subseteq \Gamma_{k+1}$, and $\cM = \bigcup_{m \in \N} \Gamma_m$
+    \textup{(\leandecl{gammaSub\_step}{759}, \leandecl{gammaSub\_exhaust}{916})};
+  \item $X_i(\Gamma_k) \subseteq \Gamma_{k+1}$ and
+    $\partial_i(\Gamma_k) \subseteq \Gamma_{k+1}$ for all $1 \le i \le n$, and hence
+    $W_{\gamma, \alpha}(\Gamma_k) \subseteq \Gamma_{k + d}$ whenever
+    $|\gamma| + |\alpha| \le d$ \textup{(\leandecl{mulOp\_mem\_gammaSub}{785},
+    \leandecl{derivOp\_mem\_gammaSub}{813},
+    \leandecl{weylMon\_mem\_gammaSub\_le}{910})}.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+For~(1), the claim is trivial when $q = 0$ (even if $n = 0$, $|\cI_0| = 1 = 0^0$); when
+$q \ge 1$, the box $\{0, \dots, q - 1\}^n \times \{0, \dots, q - 1\}^n$ has cardinality
+$q^{2n}$ and injects into $\cI_{2 n q}$ because
+$|\gamma| + |\alpha| \le n(q - 1) + n(q - 1) \le 2 n q$. For~(2), every spanning vector
+$x^{\mu} / F^k$ satisfies $0 \le \mu_i \le (d_F + 1) k$ for each $i$, so the spanning set
+has cardinality at most $\bigl((d_F + 1) k + 1\bigr)^n$. For~(3), if
+$|\mu| \le (d_F + 1) k$, then $x^{\mu} / F^k = (x^{\mu} F) / F^{k+1}$ has numerator degree
+at most $(d_F + 1) k + d_F \le (d_F + 1)(k + 1)$; and for any $g / F^r \in \cM$, putting
+$m = r + \deg(g)$ writes $g / F^r = (g F^{\deg(g)}) / F^m$ with
+$\deg(g F^{\deg(g)}) \le (d_F + 1) \deg(g) \le (d_F + 1) m$. For~(4), if
+$|\mu| \le (d_F + 1) k$, then $X_i(x^{\mu} / F^k) = (x_i x^{\mu} F) / F^{k+1}$ has
+numerator degree at most $1 + (d_F + 1) k + d_F = (d_F + 1)(k + 1)$, while
+$\partial_i(x^{\mu} / F^k)$ has numerator
+$(\partial_{x_i} x^{\mu}) F + (s - k) x^{\mu} (\partial_{x_i} F)$ of degree at most
+$(d_F + 1) k + d_F < (d_F + 1)(k + 1)$ (\leandecl{totalDegree\_pderiv\_le}{90}). Induction
+on $|\gamma| + |\alpha|$ together with $\Gamma_m \subseteq \Gamma_{m'}$ for $m \le m'$
+(\leandecl{gammaSub\_mono}{779}) gives $W_{\gamma, \alpha}(\Gamma_k) \subseteq \Gamma_{k+d}$.
+\end{proof}
+
+We now prove the commutator-induction injectivity lemma on filtered subquotients (after
+Joseph~\cite{Joseph1977}; cf.\ Coutinho~\cite[Chs.~9--10]{Coutinho1995}).
+
+\begin{lemma}[Joseph's vanishing lemma; \leandecl{joseph\_vanishing}{1009}]\label{lem:joseph}
+Let $B \subseteq A \subseteq \cM$ be Weyl-invariant $K$-subspaces, and suppose there exist
+$k_0 \in \N$ and $v_0 \in (A \cap \Gamma_{k_0}) \setminus B$. For every $k \in \N$ and
+every family of scalars $(c_{\gamma, \alpha})_{(\gamma, \alpha) \in \cI_k}$ in $K$, if the
+operator $T = \sum_{(\gamma, \alpha) \in \cI_k} c_{\gamma, \alpha} W_{\gamma, \alpha}$
+satisfies $T(A \cap \Gamma_{k + k_0}) \subseteq B$, then $c_{\gamma, \alpha} = 0$ for all
+$(\gamma, \alpha) \in \cI_k$.
+\end{lemma}
+
+\begin{proof}
+We proceed by induction on $k$. For $k = 0$, $\cI_0 = \{(0, 0)\}$ and
+$W_{0, 0} = \mathrm{id}_{\cM}$ (\leandecl{weylMon\_zero\_zero}{511}), so
+$c_{0, 0} v_0 = T(v_0) \in B$; because $v_0 \notin B$ and $K$ is a field, $c_{0, 0} = 0$.
+
+Assume the claim holds for $k$, and suppose
+$T = \sum_{(\gamma, \alpha) \in \cI_{k+1}} c_{\gamma, \alpha} W_{\gamma, \alpha}$ maps
+$A \cap \Gamma_{k + 1 + k_0}$ into $B$. Fix $i \in \{1, \dots, n\}$. Applying the
+commutator identities~\eqref{eq:weyl-mon-comm} term by term and reindexing by shifting the
+$i$-th coordinate down by $1$ yields
+\[
+  [T, X_i]
+  = \sum_{(\gamma, \alpha) \in \cI_k} (\alpha_i + 1) c_{\gamma, \alpha + e_i} W_{\gamma, \alpha},
+  \qquad
+  [\partial_i, T]
+  = \sum_{(\gamma, \alpha) \in \cI_k} (\gamma_i + 1) c_{\gamma + e_i, \alpha} W_{\gamma, \alpha}.
+\]
+Take any $v \in A \cap \Gamma_{k + k_0}$. By Weyl invariance of $A$ and
+Lemma~\ref{lem:filtration}(4), both $X_i v$ and $\partial_i v$ lie in
+$A \cap \Gamma_{k + 1 + k_0}$, so $T(X_i v) \in B$ and $T(\partial_i v) \in B$. Since
+$\Gamma_{k + k_0} \subseteq \Gamma_{k + 1 + k_0}$, we also have $T v \in B$, and Weyl
+invariance of $B$ gives $X_i(T v) \in B$ and $\partial_i(T v) \in B$. Consequently
+$[T, X_i](v) \in B$ and $[\partial_i, T](v) \in B$ for every $v \in A \cap \Gamma_{k + k_0}$.
+By the induction hypothesis, $(\alpha_i + 1) c_{\gamma, \alpha + e_i} = 0$ and
+$(\gamma_i + 1) c_{\gamma + e_i, \alpha} = 0$ in $K$ for all $(\gamma, \alpha) \in \cI_k$
+and all $1 \le i \le n$. Since $\mathrm{char}(K) = 0$ (\leandecl{natCast\_Ks\_ne\_zero}{167}),
+every coefficient $c_{\gamma, \alpha}$ with $|\gamma| + |\alpha| = k + 1$ vanishes (as some
+coordinate of $\gamma$ or $\alpha$ is positive). Thus $T$ reduces to
+$\sum_{(\gamma, \alpha) \in \cI_k} c_{\gamma, \alpha} W_{\gamma, \alpha}$ and still maps
+$A \cap \Gamma_{k + k_0} \subseteq A \cap \Gamma_{k + 1 + k_0}$ into $B$; applying the
+induction hypothesis once more gives $c_{\gamma, \alpha} = 0$ for all
+$(\gamma, \alpha) \in \cI_k$.
+\end{proof}
+
+\begin{lemma}[Subquotient lower bound; \leandecl{subquotient\_finrank\_lower}{1422}]\label{lem:subquot}
+Let $B \subseteq A \subseteq \cM$ be Weyl-invariant $K$-subspaces with $A \not\subseteq B$.
+There exists $k_0 \in \N$ such that for every integer $q \ge \max(1, k_0)$, setting
+$N = (4 n + 1) q$,
+\[
+  \dim_K(B \cap \Gamma_N) + q^n \le \dim_K(A \cap \Gamma_N).
+\]
+\end{lemma}
+
+\begin{proof}
+Pick $v_0 \in A \setminus B$, and use Lemma~\ref{lem:filtration}(3) to choose $k_0 \in \N$
+with $v_0 \in \Gamma_{k_0}$. Given $q \ge \max(1, k_0)$, put $k = 2 n q$ and
+$N = (4 n + 1) q$, so that $k + k_0 \le 2 k + k_0 \le 4 n q + q = N$. Consider the
+finite-dimensional $K$-quotients
+\[
+  U_1 = (A \cap \Gamma_{k + k_0}) / (B \cap \Gamma_{k + k_0}),
+  \qquad
+  U_N = (A \cap \Gamma_N) / (B \cap \Gamma_N).
+\]
+Since $(A \cap \Gamma_{k + k_0}) \cap (B \cap \Gamma_N) = B \cap \Gamma_{k + k_0}$, the
+inclusion $\Gamma_{k + k_0} \subseteq \Gamma_N$ induces an injective $K$-linear map
+$U_1 \hookrightarrow U_N$ (\leandecl{injective\_mapQ\_inclusion}{1377}), so
+$\dim_K(U_1) \le \dim_K(U_N)$. Furthermore, by Lemma~\ref{lem:filtration}(4) and Weyl
+invariance of $A$ and $B$, every tuple $c = (c_{\gamma, \alpha}) \in K^{\cI_k}$ determines an
+operator $T_c = \sum_{(\gamma, \alpha) \in \cI_k} c_{\gamma, \alpha} W_{\gamma, \alpha}$
+mapping $A \cap \Gamma_{k + k_0}$ into $A \cap \Gamma_{2 k + k_0} \subseteq A \cap \Gamma_N$
+and $B \cap \Gamma_{k + k_0}$ into $B \cap \Gamma_N$, and therefore induces a $K$-linear map
+$\Phi : K^{\cI_k} \to \mathrm{Hom}_K(U_1, U_N)$ (\leandecl{weylSubqStep}{1298}). By
+Lemma~\ref{lem:joseph}, $\Phi$ is injective (\leandecl{exists\_injective\_weylSubq}{1313}).
+Combining this with Lemma~\ref{lem:filtration}(1) gives
+(\leandecl{card\_le\_finrank\_quot\_sq}{1390})
+\[
+  q^{2n} \le |\cI_k| = \dim_K(K^{\cI_k})
+  \le \dim_K(U_1) \, \dim_K(U_N)
+  \le \bigl(\dim_K(U_N)\bigr)^2,
+\]
+so $\dim_K(U_N) \ge q^n$. Since
+$\dim_K(A \cap \Gamma_N) = \dim_K(B \cap \Gamma_N) + \dim_K(U_N)$, the bound follows
+(\leandecl{finrank\_add\_le\_of\_sq\_le}{1410}).
+\end{proof}
+
+\subsection{Chain stabilization, denominator clearing, and pointwise identity}
+
+For each $j \in \N$, define the cyclic Weyl submodule (\leandecl{cyclicWeyl}{1461})
+\[
+  \cC_j = \mathrm{span}_K\bigl\{W_{\gamma, \alpha}(F^j / 1) : \gamma, \alpha \in \N^n\bigr\}
+  \subseteq \cM.
+\]
+Because $X_i W_{\gamma, \alpha} = W_{\gamma + e_i, \alpha}$ and
+$\partial_i W_{\gamma, \alpha} = W_{\gamma, \alpha + e_i} + \gamma_i W_{\gamma - e_i, \alpha}$
+for each $i$
+(\leandecl{mulOp\_weylMon}{616}, \leandecl{weylMon\_derivOp}{629}), each $\cC_j$ is
+Weyl-invariant (\leandecl{isWeylInv\_cyclicWeyl}{1466}). In particular, structural induction
+on $R_x$ shows that any Weyl-invariant subspace is closed under multiplication by arbitrary
+polynomials in $R_x$ (\leandecl{poly\_mul\_mem\_of\_isWeylInv}{1496}), so
+$F^{j+1} / 1 = F \cdot (F^j / 1) \in \cC_j$ and hence $\cC_{j+1} \subseteq \cC_j$ for all
+$j \in \N$ (\leandecl{cyclicWeyl\_antitone}{1511}).
+
+\begin{lemma}[Chain stabilization; \leandecl{exists\_cyclicWeyl\_stabilize}{1527}]\label{lem:stab}
+There exists $j \in \N$ such that $F^j / 1 \in \cC_{j+1}$.
+\end{lemma}
+
+\begin{proof}
+Set $L = \bigl((d_F + 1)(4 n + 1) + 1\bigr)^n$. Assume for contradiction that
+$F^j / 1 \notin \cC_{j+1}$---so $\cC_j \not\subseteq \cC_{j+1}$---for every $j \in \N$. For
+each $0 \le j \le L$, let $k_0(j) \in \N$ be given by Lemma~\ref{lem:subquot} applied to
+$\cC_{j+1} \subsetneq \cC_j$. Put $q = 1 + \max_{0 \le j \le L} k_0(j) \ge 1$ and
+$N = (4 n + 1) q$. Telescoping Lemma~\ref{lem:subquot} over $0 \le j \le L$ and applying
+Lemma~\ref{lem:filtration}(2) yields
+\begin{align*}
+  (L + 1) q^n
+  &\le \dim_K(\cC_{L+1} \cap \Gamma_N) + (L + 1) q^n
+   \le \dim_K(\cC_0 \cap \Gamma_N) \\
+  &\le \dim_K(\Gamma_N)
+   \le \bigl((d_F + 1)(4 n + 1) q + 1\bigr)^n
+   \le \bigl((d_F + 1)(4 n + 1) q + q\bigr)^n
+   = L q^n,
+\end{align*}
+contradicting $q^n \ge 1$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:bs}]
+Set $R_{x, s} = P_s[x_1, \dots, x_n] = \R[s][x_1, \dots, x_n]$ (\leandecl{Rxp}{129}). For
+any polynomial $\sigma \in P_s$ and any finite list $I$ of indices in $\{1, \dots, n\}$ of
+length $|I|$, define $N_{F, \sigma}(I) \in R_{x, s}$ recursively by
+$N_{F, \sigma}(\emptyset) = 1$ and
+\begin{equation}\label{eq:numPoly}
+  N_{F, \sigma}(i :: I')
+  = \bigl(\partial_{x_i} N_{F, \sigma}(I')\bigr) F
+    + (\sigma - |I'|) \, N_{F, \sigma}(I') \, (\partial_{x_i} F)
+\end{equation}
+(\leandecl{numPoly}{1591}). Viewing $R_{x, s} \subset R_x$ via $P_s \hookrightarrow K$,
+induction on $I$ shows that for every $m \in \N$, the composite
+$\partial_I = \partial_{i_1} \cdots \partial_{i_r}$ satisfies
+$\partial_I(F^m / 1) = \bigl(N_{F, s + m}(I) F^m\bigr) / F^{|I|}$ in $\cM$
+(\leandecl{derivList\_mkF\_pow}{1612}). Writing $I(\alpha)$ for the ordered list that
+repeats each $i \in \{1, \dots, n\}$ exactly $\alpha_i$ times, so $|I(\alpha)| = |\alpha|$
+(\leandecl{multiIdxToList}{1580}, \leandecl{multiIdxToList\_length}{1583}), we obtain
+\begin{equation}\label{eq:weylMon-pow}
+  W_{\gamma, \alpha}\Bigl(\frac{F^{j+1}}{1}\Bigr)
+  = \frac{x^{\gamma} \, N_{F, s + j + 1}(I(\alpha)) \, F^{j+1}}{F^{|\alpha|}}
+\end{equation}
+for all $j \in \N$ and $(\gamma, \alpha) \in \N^n \times \N^n$
+(\leandecl{weylMon\_apply\_mkF\_pow}{1640}).
+
+By Lemma~\ref{lem:stab}, select $j \in \N$, a finite subset $S \subset \N^n \times \N^n$,
+and coefficients $c_{\gamma, \alpha} \in K$ with
+$\sum_{(\gamma, \alpha) \in S} c_{\gamma, \alpha} W_{\gamma, \alpha}(F^{j+1} / 1) = F^j / 1$.
+Clearing denominators in $K = \mathrm{Frac}(P_s)$ yields a nonzero polynomial $d \in P_s$
+and polynomials $\widetilde{q}_{\gamma, \alpha} \in P_s$ such that
+$d \cdot c_{\gamma, \alpha} = \widetilde{q}_{\gamma, \alpha}$ for every
+$(\gamma, \alpha) \in S$ (\leandecl{clear\_denoms}{1729}). Put
+$D = \max_{(\gamma, \alpha) \in S} |\alpha|$ (with $D = 0$ if $S = \emptyset$). Multiplying
+by $d$, substituting~\eqref{eq:weylMon-pow}, placing every summand over $F^D$, cancelling
+the common nonzero factor $F^j$ in $R_x$, and using injectivity of
+$R_{x, s} \hookrightarrow R_x$ gives in $R_{x, s}$:
+\[
+  \sum_{(\gamma, \alpha) \in S} \widetilde{q}_{\gamma, \alpha}(s) \, x^{\gamma} \,
+    N_{F, s + j + 1}\bigl(I(\alpha)\bigr) \, F^{D + 1 - |\alpha|}
+  = d(s) \, F^D.
+\]
+Apply the coefficient-ring automorphism $\tau : P_s \to P_s$, $\tau(p)(s) = p(s - j)$, which
+fixes $F \in \R[x_1, \dots, x_n]$ and satisfies
+$\tau\bigl(N_{F, s + j + 1}(I)\bigr) = N_{F, s + 1}(I)$ (\leandecl{numPoly\_shift}{1712}).
+Setting $b(s) = d(s - j)$ (which is nonzero because $d(s) = b(s + j)$) and
+$q_{\gamma, \alpha}(s) = \widetilde{q}_{\gamma, \alpha}(s - j)$, we obtain the exact
+algebraic identity in $\R[s][x_1, \dots, x_n]$ (\leandecl{bernstein\_sato\_algebraic}{1757}):
+\begin{equation}\label{eq:bs-alg}
+  \sum_{(\gamma, \alpha) \in S} q_{\gamma, \alpha}(s) \, x^{\gamma} \,
+    N_{F, s + 1}\bigl(I(\alpha)\bigr) \, F^{D + 1 - |\alpha|}
+  = b(s) \, F^D.
+\end{equation}
+
+To pass from~\eqref{eq:bs-alg} to the pointwise analytic equation~\eqref{eq:bs}, consider
+$\Phi_z : \R \to \C$ given by $\Phi_z(t) = t_+^z$ (\leandecl{posCpow}{1919}). Because
+$|\Phi_z(t)| = t^{\mathrm{Re}(z)}$ for $t > 0$ (\leandecl{norm\_posCpow}{1922}), $\Phi_z$ is
+continuous on $\R$ whenever $\mathrm{Re}(z) > 0$ (\leandecl{continuous\_posCpow}{1929}).
+When $\mathrm{Re}(z) > 1$, $\Phi_z$ is differentiable everywhere on $\R$ with
+$\Phi_z'(t) = z \, \Phi_{z - 1}(t)$, including at the transition point $t = 0$ where
+$|h^{-1} \Phi_z(h)| \le |h|^{\mathrm{Re}(z) - 1} \to 0$ as $h \to 0$
+(\leandecl{hasDerivAt\_posCpow}{1958}). Induction on $m \in \N$ therefore gives
+$\Phi_z \in C^m(\R, \C)$ whenever $\mathrm{Re}(z) > m$
+(\leandecl{contDiff\_posCpow}{2001}).
+
+For any list $I = (i_1, \dots, i_r)$ and $u : \R^n \to \C$, define the iterated directional
+derivative $(\partial_I u)(x)$ recursively by $\partial_{\emptyset} u = u$ and
+$(\partial_{i :: I'} u)(x) = \left.\frac{d}{dt}\right|_{t=0} (\partial_{I'} u)(x + t e_i)$
+(\leandecl{coordDeriv}{2050}, \leandecl{listDeriv}{2054}), so that
+$\partial_{I(\alpha)} = \partial_x^{\alpha}$ (\leandecl{multiPartial\_eq\_listDeriv}{4122}).
+Whenever $|I| < \mathrm{Re}(s + 1)$, induction on $I$ using the chain and product rules
+together with~\eqref{eq:numPoly} shows that for every $x \in \R^n$ (both where $F(x) > 0$
+and where $F(x) \le 0$),
+\begin{equation}\label{eq:listDeriv-F}
+  \partial_I\bigl(\Phi_{s + 1}(F(x))\bigr)
+  = N_{F, s + 1}(I)(s, x) \, \Phi_{s + 1 - |I|}\bigl(F(x)\bigr)
+\end{equation}
+(\leandecl{listDeriv\_posCpow\_evalReal}{2163}). Finally, fix $s \in \C$ with
+$\mathrm{Re}(s) > D$ and $x \in \R^n$. For every $(\gamma, \alpha) \in S$, we have
+$|\alpha| \le D < \mathrm{Re}(s) < \mathrm{Re}(s + 1)$ and
+$\Phi_{s + 1 - |\alpha|}(F(x)) = F(x)^{D + 1 - |\alpha|} \Phi_{s - D}(F(x))$ (since
+$D + 1 - |\alpha| \ge 1$ and $\mathrm{Re}(s - D) > 0$, so both sides vanish when
+$F(x) \le 0$). Similarly, $F(x)^D \Phi_{s - D}(F(x)) = \Phi_s(F(x))$. Evaluating
+\eqref{eq:bs-alg} at $(s, x)$, multiplying by $\Phi_{s - D}(F(x))$, and
+substituting~\eqref{eq:listDeriv-F} yields~\eqref{eq:bs}
+(\leandecl{bernstein\_sato\_\allowbreak{}pointwise}{2245},
+\leandecl{bernstein\_sato\_\allowbreak{}functional\_equation}{4136}).
+\end{proof}
+
+\section{Spline Cutoffs, Parametric Holomorphicity, and Pole Cancellation}\label{sec:cutoffs}
+
+\subsection{Integration by parts and weighted radial spline cutoffs}
+
+Let $I = (i_1, \dots, i_r)$ be a list of indices in $\{1, \dots, n\}$ and write
+$I^{\mathrm{rev}} = (i_r, \dots, i_1)$ for its reversal. If $u, v \in C^1(\R^n, \C)$ and $v$
+has compact support, choosing a ball containing $\mathrm{supp}(v)$, applying one-dimensional
+integration by parts along the $i$-th coordinate, and integrating over the remaining $n - 1$
+coordinates via Fubini's theorem yields
+$\int_{\R^n} (\partial_i u)(x) v(x) \, dx = -\int_{\R^n} u(x) (\partial_i v)(x) \, dx$
+(\leandecl{integral\_coordDeriv\_mul}{2307}). Induction on $I$ gives, for every
+$u \in C^{r + 1}(\R^n, \C)$ and every compactly supported $v \in C^{r + 1}(\R^n, \C)$,
+\begin{equation}\label{eq:ibp}
+  \int_{\R^n} (\partial_I u)(x) \, v(x) \, dx
+  = (-1)^{|I|} \int_{\R^n} u(x) \, (\partial_{I^{\mathrm{rev}}} v)(x) \, dx
+\end{equation}
+(\leandecl{integral\_listDeriv\_mul}{2412}).
+
+To avoid non-explicit smooth bump functions while maintaining complete control of all
+derivatives uniformly in the cutoff radius $R \ge 1$, define for $k \in \N$ the
+one-dimensional positive-part power $\pi_k : \R \to \R$ by $\pi_k(t) = t^k$ for $t > 0$ and
+$\pi_k(t) = 0$ for $t \le 0$ (\leandecl{posPartPow}{2452}), and define for $M, k \in \N$ and
+$R > 0$ the weighted radial spline cutoff (\leandecl{cutoffTerm}{2571})
+\begin{equation}\label{eq:cutoff}
+  \psi_{M, k, R}(x)
+  = (1 + \|x\|^2)^{-M} \, \pi_k\Bigl(1 - \frac{\|x\|^2}{R^2}\Bigr),
+  \qquad x \in \R^n.
+\end{equation}
+Whenever $m < k$ (in particular $k \ge 1$), induction gives $\pi_k \in C^m(\R, \R)$, with
+$\pi_k'(t) = k \, \pi_{k - 1}(t)$ for all $t \in \R$ when $k \ge 2$
+(\leandecl{contDiff\_posPartPow}{2455}, \leandecl{hasDerivAt\_posPartPow}{2533}). Since
+$x \mapsto \|x\|^2 = \sum_{i=1}^n x_i^2$ is smooth with $\partial_{x_i}(\|x\|^2) = 2 x_i$
+(\leandecl{contDiff\_norm\_sq}{2579}, \leandecl{hasDerivAt\_norm\_sq\_coord}{2586}) and
+$1 + \|x\|^2 \ge 1$, we have $\psi_{M, k, R} \in C^m(\R^n, \R)$ for all $m < k$
+(\leandecl{contDiff\_cutoffTerm}{2616}). Moreover, for $k \ge 1$ and $R > 0$,
+$\psi_{M, k, R}(x) = 0$ whenever $\|x\| > R$, so
+$\mathrm{supp}(\psi_{M, k, R}) \subseteq \overline{B(0, R)}$ is compact, and
+$0 \le \psi_{M, k, R}(x) \le (1 + \|x\|^2)^{-M}$ for all $x \in \R^n$
+(\leandecl{hasCompactSupport\_cutoffTerm}{2627},
+\leandecl{cutoffTerm\_eq\_zero\_of\_lt}{2640},
+\leandecl{abs\_cutoffTerm\_le}{2647}).
+
+\begin{lemma}[Uniform-in-$R$ derivative bound; \leandecl{listDeriv\_monomial\_cutoff\_bound}{2659}]\label{lem:cutoff-bound}
+For every $M \in \N$, every multi-index $\gamma \in \N^n$, every index list $I$, and every
+integer $k > |I|$, there exists a constant $C \ge 0$ (independent of $R$ and $x$) such that
+for all $R \ge 1$ and all $x \in \R^n$,
+\[
+  \bigl|\partial_I\bigl(x^{\gamma} \psi_{M, k, R}(x)\bigr)\bigr|
+  \le C \, (1 + \|x\|^2)^{-M + |\gamma|/2}.
+\]
+\end{lemma}
+
+\begin{proof}
+We establish the stronger claim, by induction on $|I|$, that for every polynomial
+$Q \in \R[x_1, \dots, x_n]$, every $M', \ell \in \N$, and every $k > |I|$, there exists
+$C \ge 0$ such that for all $R \ge 1$ and $x \in \R^n$,
+\begin{equation}\label{eq:cutoff-ind}
+  \bigl|\partial_I\bigl(Q(x) R^{-\ell} \psi_{M', k, R}(x)\bigr)\bigr|
+  \le C \, (1 + \|x\|^2)^{-M' + (\deg Q)/2 - \ell/2}.
+\end{equation}
+For the base case $I = \emptyset$, we have $k \ge 1$, so the left-hand side
+of~\eqref{eq:cutoff-ind} vanishes when $\|x\| > R$. When $\|x\| \le R$, the condition
+$R \ge 1$ implies $1 + \|x\|^2 \le 2 R^2$ and hence
+$R^{-\ell} \le 2^{\ell/2} (1 + \|x\|^2)^{-\ell/2}$. Using
+$|x_i| \le (1 + \|x\|^2)^{1/2}$ for each coordinate and pointwise product monotonicity
+(\leandecl{finset\_prod\_mono\_nonneg}{1903}), every monomial $x^{\mu}$ with
+$|\mu| \le \deg Q$ satisfies $|x^{\mu}| \le (1 + \|x\|^2)^{(\deg Q)/2}$, so
+$|Q(x)| \le C_Q (1 + \|x\|^2)^{(\deg Q)/2}$ with $C_Q = \sum_{\mu} |Q_{\mu}|$. Combining
+these bounds with $|\psi_{M', k, R}(x)| \le (1 + \|x\|^2)^{-M'}$ proves~\eqref{eq:cutoff-ind}
+for $I = \emptyset$.
+
+For the induction step, append a single index $i$ on the right: $I = I' \mathbin{+\!+} [i]$,
+so $\partial_I w = \partial_{I'}(\partial_i w)$ and $k > |I'| + 1 \ge 1$, i.e.\ $k \ge 2$.
+Differentiating along $x_i$ via the product and chain rules gives the exact three-term
+decomposition
+\begin{align*}
+  \partial_i\bigl(Q(x) R^{-\ell} \psi_{M', k, R}(x)\bigr)
+  &= (\partial_{x_i} Q)(x) R^{-\ell} \psi_{M', k, R}(x) \\
+  &\quad - 2 M' x_i Q(x) R^{-\ell} \psi_{M' + 1, k, R}(x)
+    - 2 k x_i Q(x) R^{-(\ell + 2)} \psi_{M', k - 1, R}(x).
+\end{align*}
+The first two terms satisfy $k > |I'|$ and the third satisfies $k - 1 > |I'|$. Applying the
+induction hypothesis to each term yields upper bounds with respective
+$(1 + \|x\|^2)$-exponents
+\[
+  -M' + \frac{\deg(\partial_{x_i} Q)}{2} - \frac{\ell}{2},
+  \qquad
+  -(M' + 1) + \frac{\deg(x_i Q)}{2} - \frac{\ell}{2},
+  \qquad
+  -M' + \frac{\deg(x_i Q)}{2} - \frac{\ell + 2}{2}.
+\]
+Since $\deg(\partial_{x_i} Q) \le \deg Q$ and $\deg(x_i Q) \le \deg Q + 1$, all three
+exponents are at most $-M' + (\deg Q)/2 - \ell/2$, and $1 + \|x\|^2 \ge 1$ closes the
+induction. Specializing~\eqref{eq:cutoff-ind} to $Q(x) = x^{\gamma}$ ($\deg Q \le |\gamma|$),
+$M' = M$, and $\ell = 0$ yields the lemma (noting that the same bound holds for the
+complexified derivative since real and complex directional derivatives coincide).
+\end{proof}
+
+\subsection{Parametric holomorphicity and boundary continuity}
+
+\begin{lemma}[Holomorphicity and right-hand limit]\label{lem:param-holo}
+Let $f : \R^n \to [0, \infty)$ be continuous, let $\varphi \in C_c(\R^n, \C)$, and let
+$\eta \ge 0$. Define $g_{\eta} : \R^n \to \R$ by $g_{\eta}(x) = f(x)^{-\eta}$ if $f(x) > 0$
+and $g_{\eta}(x) = 0$ if $f(x) = 0$, and assume $g_{\eta} \in L^1_{\mathrm{loc}}(\R^n)$.
+Then the parametric integral
+\[
+  \mathcal{F}(s) = \int_{\R^n} f(x)_+^s \, \varphi(x) \, dx
+\]
+is complex differentiable on the open half-plane $\{s \in \C : \mathrm{Re}(s) > -\eta\}$
+\textup{(\leandecl{differentiableOn\_\allowbreak{}integral\_posCpow}{2987})} and satisfies
+\textup{(\leandecl{tendsto\_integral\_posCpow\_right}{3198})}
+\[
+  \lim_{\varepsilon \to 0^+} \mathcal{F}(-\eta + \varepsilon)
+  = \mathcal{F}(-\eta)
+  = \int_{\R^n} g_{\eta}(x) \, \varphi(x) \, dx.
+\]
+\end{lemma}
+
+\begin{proof}
+Set $K = \mathrm{supp}(\varphi)$, which is compact. Put
+$A = \max\bigl(1, \sup_{x \in K} f(x)\bigr)$ and $B = \sup_{x \in K} |\varphi(x)|$. Since
+$g_{\eta} \in L^1_{\mathrm{loc}}(\R^n)$ and $K$ is compact, the nonnegative function
+$w(x) = g_{\eta}(x) |\varphi(x)|$ is bounded by $B \, g_{\eta}(x) \mathbf{1}_K(x)$ and lies
+in $L^1(\R^n)$. For every $x \in K$ with $f(x) > 0$ and every real $\sigma \ge -\eta$, we
+have $f(x) \le A$, $A \ge 1$, and $\sigma + \eta \ge 0$, so
+\begin{equation}\label{eq:f-dom}
+  f(x)^{\sigma} = f(x)^{\sigma + \eta} f(x)^{-\eta} \le A^{\sigma + \eta} g_{\eta}(x).
+\end{equation}
+
+To prove holomorphicity, fix $s_0 \in \C$ with $\mathrm{Re}(s_0) > -\eta$ and set
+$\delta = (\mathrm{Re}(s_0) + \eta) / 3 > 0$. Every $s \in B(s_0, \delta)$ satisfies
+$-\eta + \delta \le \mathrm{Re}(s) \le \sigma_{\max}$, where
+$\sigma_{\max} = |\mathrm{Re}(s_0)| + \delta + \eta + 1$. For each $x \in \R^n$, the map
+$s \mapsto f(x)_+^s \varphi(x)$ is entire with derivative
+$s \mapsto (\log f(x)) f(x)^s \varphi(x)$ when $f(x) > 0$ and $0$ when $f(x) = 0$. Let
+$x \in K$ with $f(x) > 0$ and $s \in B(s_0, \delta)$:
+\begin{itemize}
+  \item If $0 < f(x) \le 1$, then $t = f(x)^{-\delta} \ge 1$ satisfies
+    $\delta |\log f(x)| = \log t \le t - 1 < t = f(x)^{-\delta}$, so
+    $|\log f(x)| f(x)^{\delta} \le \delta^{-1}$. Since
+    $\mathrm{Re}(s) - \delta \ge -\eta$ and $f(x) \le 1$, it follows that
+    \[
+      |\log f(x)| \, f(x)^{\mathrm{Re}(s)}
+      = \bigl(|\log f(x)| f(x)^{\delta}\bigr) f(x)^{\mathrm{Re}(s) - \delta}
+      \le \delta^{-1} f(x)^{-\eta} = \delta^{-1} g_{\eta}(x).
+    \]
+  \item If $1 < f(x) \le A$, then $|\log f(x)| \le \log A$ and
+    $f(x)^{\mathrm{Re}(s)} \le A^{\sigma_{\max} + \eta} g_{\eta}(x)$ by~\eqref{eq:f-dom}.
+\end{itemize}
+Hence
+$\bigl|\frac{\partial}{\partial s}\bigl(f(x)_+^s \varphi(x)\bigr)\bigr|
+\le \bigl(\delta^{-1} + (\log A + 1) A^{\sigma_{\max} + \eta}\bigr) w(x) \in L^1(\R^n)$
+for all $s \in B(s_0, \delta)$ and all $x \in \R^n$ (the inequality holding trivially
+when $x \notin K$ or $f(x) = 0$). Differentiation under the Lebesgue integral proves that
+$\mathcal{F}$ is complex differentiable at $s_0$.
+
+For the right-hand limit, take any $\varepsilon \in (0, 1)$. For every $x \in K$ with
+$f(x) > 0$,~\eqref{eq:f-dom} gives
+$|f(x)^{-\eta + \varepsilon} \varphi(x)| \le A^{\varepsilon} w(x) \le A \, w(x) \in L^1(\R^n)$,
+and the same bound holds trivially when $x \notin K$ or $f(x) = 0$. Since
+$f(x)_+^{-\eta + \varepsilon} \varphi(x) \to f(x)_+^{-\eta} \varphi(x) = g_{\eta}(x) \varphi(x)$
+at every $x \in \R^n$ as $\varepsilon \to 0^+$, Lebesgue's dominated convergence theorem
+gives $\mathcal{F}(-\eta + \varepsilon) \to \mathcal{F}(-\eta)$.
+\end{proof}
+
+\subsection{Iterated pole cancellation and maximum-modulus bound}
+
+\begin{lemma}[Iterated pole cancellation; \leandecl{norm\_limit\_le\_of\_pow\_mul\_eq}{3294}]\label{lem:pole}
+Let $s_0 \in \C$, $\rho > 0$, $C \ge 0$, and $k \in \N$. Let $U \subseteq \C$ be an open
+set containing the closed disk $\overline{B(s_0, \rho)}$, let $J : \C \to \C$ be complex
+differentiable on $U$, and let $g : \C \to \C$ and $L_0 \in \C$ satisfy:
+\begin{enumerate}
+  \item $J(s) = (s - s_0)^k g(s)$ for every $s \in U$ with $\mathrm{Re}(s) > \mathrm{Re}(s_0)$;
+  \item $\lim_{\varepsilon \to 0^+} g(s_0 + \varepsilon) = L_0$ \textup{(for real $\varepsilon > 0$)};
+  \item $|J(s)| \le C$ for every $s \in \partial B(s_0, \rho)$.
+\end{enumerate}
+Then $|L_0| \le \rho^{-k} C$.
+\end{lemma}
+
+\begin{proof}
+We induct on $k$. When $k = 0$, condition~(1) gives
+$J(s_0 + \varepsilon) = g(s_0 + \varepsilon)$ for all $\varepsilon \in (0, \rho)$. By
+continuity of $J$ at $s_0 \in U$, condition~(2), and uniqueness of limits, $L_0 = J(s_0)$.
+Since $J$ is continuous on $\overline{B(s_0, \rho)}$ and holomorphic on $B(s_0, \rho)$, the
+maximum modulus principle together with~(3) gives $|L_0| = |J(s_0)| \le C$.
+
+Assume the claim holds for $k$, and let $J$ satisfy (1)--(3) for $k + 1$. For
+$\varepsilon \in (0, \rho)$, we have $s_0 + \varepsilon \in U$ and
+$\mathrm{Re}(s_0 + \varepsilon) > \mathrm{Re}(s_0)$, so
+$J(s_0 + \varepsilon) = \varepsilon^{k+1} g(s_0 + \varepsilon) \to 0 \cdot L_0 = 0$ as
+$\varepsilon \to 0^+$ by~(2). Continuity of $J$ at $s_0$ forces $J(s_0) = 0$. Therefore
+the complex difference quotient
+\[
+  \widetilde{J}(s) =
+  \begin{cases}
+    (s - s_0)^{-1} J(s) & \text{if } s \ne s_0, \\
+    J'(s_0) & \text{if } s = s_0
+  \end{cases}
+\]
+is complex differentiable on all of $U$ (by Riemann's removable singularity theorem). For
+every $s \in U$ with $\mathrm{Re}(s) > \mathrm{Re}(s_0)$, we have $s \ne s_0$ and hence
+$\widetilde{J}(s) = (s - s_0)^k g(s)$; and for every $s \in \partial B(s_0, \rho)$, we have
+$|s - s_0| = \rho$ and hence
+$|\widetilde{J}(s)| = \rho^{-1} |J(s)| \le \rho^{-1} C$. Applying the induction hypothesis
+to $\widetilde{J}$ yields $|L_0| \le \rho^{-k} (\rho^{-1} C) = \rho^{-(k + 1)} C$.
+\end{proof}
+
+\section{Weighted-\texorpdfstring{$L^1$}{L1} Upgrade and Proof of the Main Theorems}\label{sec:main}
+
+We now assemble Theorem~\ref{thm:bs} and Lemmas~\ref{lem:cutoff-bound}--\ref{lem:pole} into
+the inductive weighted-$L^1$ upgrade for nonnegative real polynomials.
+
+\begin{proposition}[One-step weighted-$L^1$ upgrade; \leandecl{weighted\_integrable\_step}{3465}]\label{prop:step}
+Let $F \in \R[x_1, \dots, x_n]$ be a nonzero polynomial with $F(x) \ge 0$ for all
+$x \in \R^n$. For each $\eta \ge 0$, define $g_{\eta} : \R^n \to \R$ by
+$g_{\eta}(x) = F(x)^{-\eta}$ if $F(x) > 0$ and $g_{\eta}(x) = 0$ if $F(x) = 0$. Suppose
+$0 \le \eta' \le \eta$ satisfy $\eta - 1 < \eta'$, assume
+$g_{\eta} \in L^1_{\mathrm{loc}}(\R^n)$, and assume there exists $M' \in \N$ such that
+$g_{\eta'}(x) (1 + \|x\|^2)^{-M'} \in L^1(\R^n)$. Then there exists $M \in \N$ such that
+\[
+  \int_{\R^n} g_{\eta}(x) \, (1 + \|x\|^2)^{-M} \, dx < \infty.
+\]
+\end{proposition}
+
+\begin{proof}
+Apply Theorem~\ref{thm:bs} (in the form \leandecl{bernstein\_sato\_pointwise}{2245}) to $F$
+to obtain a nonzero polynomial $b \in \R[s]$, an integer $D \in \N$, a finite set
+$S \subset \N^n \times \N^n$ with $|\alpha| \le D$ for all $(\gamma, \alpha) \in S$, and
+polynomials $q_{\gamma, \alpha} \in \R[s]$ satisfying~\eqref{eq:bs}. Define
+\[
+  d_X = \max_{(\gamma, \alpha) \in S} |\gamma|, \qquad
+  d_F = \deg(F), \qquad
+  M = M' + 2 d_F + d_X + n + 2, \qquad
+  k_{\mathrm{cut}} = D + 2,
+\]
+(with $d_X = 0$ if $S = \emptyset$), and set
+\[
+  s_0 = -\eta \in \C, \qquad
+  \rho = \min\Bigl(1, \, \frac{\eta' + 1 - \eta}{2}\Bigr) > 0.
+\]
+Since $b$ is nonzero in $\R[s]$, its complexification is nonzero in $\C[s]$ and factors as
+\[
+  b(s) = (s - s_0)^k B_1(s),
+  \qquad k \in \N, \quad B_1 \in \C[s], \quad B_1(s_0) \ne 0
+\]
+(\leandecl{factor\_complex\_poly}{3388}).
+
+We next fix $R$-independent dominating constants. For each $p = (\gamma, \alpha) \in S$:
+\begin{itemize}
+  \item By compactness of $\overline{B(s_0, \rho)}$ and continuity of $q_p$, let
+    $Q_p \ge 0$ satisfy $|q_p(s)| \le Q_p$ for all $s \in \overline{B(s_0, \rho)}$.
+  \item Since $|I(\alpha)^{\mathrm{rev}}| = |\alpha| \le D < D + 2 = k_{\mathrm{cut}}$,
+    Lemma~\ref{lem:cutoff-bound} provides $C_p \ge 0$ such that for all $R \ge 1$ and
+    $x \in \R^n$, using $|\gamma|/2 \le |\gamma| \le d_X$ and $1 + \|x\|^2 \ge 1$,
+    \begin{equation}\label{eq:vpR-bound}
+      \bigl|\partial_{I(\alpha)^{\mathrm{rev}}}\bigl(x^{\gamma}
+        \psi_{M, k_{\mathrm{cut}}, R}(x)\bigr)\bigr|
+      \le C_p \, (1 + \|x\|^2)^{-M + d_X}.
+    \end{equation}
+\end{itemize}
+Choose $C_F = 1 + \sum_{\mu} |F_{\mu}| \ge 1$ so that
+$0 \le F(x) \le C_F (1 + \|x\|^2)^{d_F}$ for all $x \in \R^n$
+(\leandecl{abs\_evalReal\_le}{3402}), and introduce the $R$-independent majorant
+\[
+  \Omega(x)
+  = g_{\eta'}(x) (1 + \|x\|^2)^{-M'} + C_F^2 (1 + \|x\|^2)^{-(n + 2)}.
+\]
+Because $2(n + 2) > n$, the Japanese-bracket weight $(1 + \|x\|^2)^{-(n + 2)}$ is globally
+integrable on $\R^n$, so $\Omega \in L^1(\R^n)$ by the hypothesis on $g_{\eta'}$. Put
+\[
+  C_* = \sum_{p \in S} Q_p C_p \int_{\R^n} \Omega(x) \, dx \ge 0,
+  \qquad
+  K_* = \frac{\rho^{-k} C_*}{|B_1(s_0)|} \ge 0.
+\]
+
+Now fix any $R \ge 1$. Abbreviate $\psi_R = \psi_{M, k_{\mathrm{cut}}, R}$ and, for each
+$p = (\gamma, \alpha) \in S$, set
+$v_{p, R}(x) = \partial_{I(\alpha)^{\mathrm{rev}}}(x^{\gamma} \psi_R(x))$. Since
+$k_{\mathrm{cut}} = D + 2 > D + 1$, we have $\psi_R \in C_c^{D + 1}(\R^n)$ and
+$v_{p, R} \in C_c^1(\R^n)$ (in particular, $v_{p, R}$ is continuous and compactly
+supported). Define $I_R, J_R : \C \to \C$ by
+\[
+  I_R(s) = \int_{\R^n} F(x)_+^s \, \psi_R(x) \, dx,
+  \qquad
+  J_R(s) = \sum_{p = (\gamma, \alpha) \in S} q_p(s) (-1)^{|\alpha|}
+    \int_{\R^n} F(x)_+^{s + 1} \, v_{p, R}(x) \, dx.
+\]
+Observe that $0 \le g_{\eta'}(x) \le g_{\eta}(x) + 1$ for all $x \in \R^n$ (if
+$0 < F(x) \le 1$, then $F(x)^{-\eta'} \le F(x)^{-\eta}$ since $\eta' \le \eta$; if
+$F(x) > 1$, then $F(x)^{-\eta'} \le 1$ since $\eta' \ge 0$), so
+$g_{\eta'} \in L^1_{\mathrm{loc}}(\R^n)$ follows from
+$g_{\eta} \in L^1_{\mathrm{loc}}(\R^n)$. Applying Lemma~\ref{lem:param-holo} with $f = F$:
+\begin{enumerate}
+  \item $I_R$ is holomorphic on the open half-plane $W = \{s \in \C : \mathrm{Re}(s) > -\eta\}$,
+    and $\lim_{\varepsilon \to 0^+} I_R(s_0 + \varepsilon) = I_R(s_0)$;
+  \item $J_R$ is holomorphic on the open half-plane
+    $U = \{s \in \C : \mathrm{Re}(s) > -(\eta' + 1)\}$ (composing
+    Lemma~\ref{lem:param-holo} for $\eta'$ with $s \mapsto s + 1$). Note that $W \subseteq U$
+    because $\eta - 1 < \eta'$, and $\overline{B(s_0, \rho)} \subseteq U$ because every
+    $s \in \overline{B(s_0, \rho)}$ satisfies
+    $\mathrm{Re}(s) \ge -\eta - \rho \ge -\eta - (\eta' + 1 - \eta)/2 > -(\eta' + 1)$.
+\end{enumerate}
+
+For every $s \in \C$ with $\mathrm{Re}(s) > D$, multiplying~\eqref{eq:bs} by $\psi_R(x)$,
+integrating over $\R^n$, and applying~\eqref{eq:ibp} to each pair
+$\bigl(u, v\bigr) = \bigl(F_+^{s+1}, x^{\gamma} \psi_R\bigr)$ (which belongs to
+$C^{|\alpha| + 1}(\R^n) \times C_c^{|\alpha| + 1}(\R^n)$ since
+$|\alpha| + 1 \le D + 1 < \mathrm{Re}(s + 1)$ and $D + 1 < k_{\mathrm{cut}}$) gives
+$J_R(s) = b(s) I_R(s)$. Since both $J_R$ and $s \mapsto b(s) I_R(s)$ are holomorphic on the
+connected open set $W$, and $J_R - b I_R$ vanishes on the open neighborhood
+$\{\mathrm{Re}(s) > D\}$ of $D + 1 \in W$ (as $-\eta \le 0 < D + 1$), the identity theorem
+yields
+\[
+  J_R(s) = b(s) I_R(s) = (s - s_0)^k \bigl(B_1(s) I_R(s)\bigr)
+  \qquad \text{for all } s \in W.
+\]
+Note also that $\{s \in U : \mathrm{Re}(s) > \mathrm{Re}(s_0)\} = W$.
+
+Next, let $s \in \partial B(s_0, \rho)$. Then $|s + \eta| = \rho$, so
+$-\eta - \rho \le \mathrm{Re}(s) \le -\eta + \rho$. Using $2 \rho \le \eta' + 1 - \eta$
+(hence $1 - \eta - \rho \ge -\eta'$), $\eta \ge 0$, and $\rho \le 1$, we obtain
+\[
+  -\eta' \le \mathrm{Re}(s + 1) \le 2.
+\]
+Therefore, for every $p = (\gamma, \alpha) \in S$ and every $x \in \R^n$ with $F(x) > 0$,
+applying~\eqref{eq:vpR-bound}:
+\begin{itemize}
+  \item If $0 < F(x) \le 1$, then $F(x)^{\mathrm{Re}(s + 1)} \le F(x)^{-\eta'} = g_{\eta'}(x)$,
+    while $-M + d_X \le -M'$ implies
+    $(1 + \|x\|^2)^{-M + d_X} \le (1 + \|x\|^2)^{-M'}$, whence
+    \[
+      \bigl|F(x)_+^{s + 1} v_{p, R}(x)\bigr|
+      \le C_p \, g_{\eta'}(x) (1 + \|x\|^2)^{-M'} \le C_p \, \Omega(x).
+    \]
+  \item If $F(x) > 1$, then
+    $F(x)^{\mathrm{Re}(s + 1)} \le F(x)^2 \le C_F^2 (1 + \|x\|^2)^{2 d_F}$, while
+    $2 d_F - M + d_X = -M' - (n + 2) \le -(n + 2)$, whence
+    \[
+      \bigl|F(x)_+^{s + 1} v_{p, R}(x)\bigr|
+      \le C_p \, C_F^2 (1 + \|x\|^2)^{-(n + 2)} \le C_p \, \Omega(x).
+    \]
+\end{itemize}
+When $F(x) = 0$, the left-hand side is $0 \le C_p \, \Omega(x)$. Integrating over $\R^n$ and
+summing over $p \in S$ gives $|J_R(s)| \le C_*$ for all $s \in \partial B(s_0, \rho)$.
+
+Finally, since $B_1$ is continuous at $s_0$ and
+$I_R(s_0 + \varepsilon) \to I_R(s_0)$ as $\varepsilon \to 0^+$, the function
+$g(s) = B_1(s) I_R(s)$ satisfies
+$\lim_{\varepsilon \to 0^+} g(s_0 + \varepsilon) = B_1(s_0) I_R(s_0)$. Applying
+Lemma~\ref{lem:pole} gives $|B_1(s_0)| \, |I_R(s_0)| \le \rho^{-k} C_*$. Because
+$B_1(s_0) \ne 0$ and $g_{\eta}(x) \psi_R(x) \ge 0$ everywhere on $\R^n$, we conclude that
+\begin{equation}\label{eq:unif-R}
+  \int_{\R^n} g_{\eta}(x) \, \psi_{M, k_{\mathrm{cut}}, R}(x) \, dx
+  = |I_R(s_0)| \le K_*
+  \qquad \text{for every } R \ge 1.
+\end{equation}
+Consider the sequence of radii $R_m = m + 1 \ge 1$ ($m \in \N$). For every $x \in \R^n$,
+$m \mapsto g_{\eta}(x) \psi_{M, k_{\mathrm{cut}}, R_m}(x)$ is nonnegative, nondecreasing,
+and converges pointwise as $m \to \infty$ to $g_{\eta}(x) (1 + \|x\|^2)^{-M}$, and each
+term is integrable on $\R^n$ (being dominated by a compactly supported multiple of
+$g_{\eta}$). By the monotone convergence theorem (Beppo Levi) and~\eqref{eq:unif-R},
+$g_{\eta}(x) (1 + \|x\|^2)^{-M}$ belongs to $L^1(\R^n)$ with integral at most $K_*$.
+\end{proof}
+
+\begin{corollary}[Nonnegative polynomials; \leandecl{integrable\_rpow\_nonneg\_poly\_weight}{4004}]\label{cor:nonneg}
+Let $F \in \R[x_1, \dots, x_n]$ be nonzero with $F(x) \ge 0$ for all $x \in \R^n$, and let
+$\eta \ge 0$. If $g_{\eta} \in L^1_{\mathrm{loc}}(\R^n)$, then there exists $M \in \N$ such
+that $g_{\eta}(x) (1 + \|x\|^2)^{-M} \in L^1(\R^n)$.
+\end{corollary}
+
+\begin{proof}
+We prove by induction on $m \in \N$ that the conclusion holds whenever $0 \le \eta < m$.
+The case $m = 0$ is vacuous. Assume the statement holds for $m$, and let
+$0 \le \eta < m + 1$ with $g_{\eta} \in L^1_{\mathrm{loc}}(\R^n)$:
+\begin{itemize}
+  \item If $m = 0$, then $0 \le \eta < 1$. Put $\eta' = 0$. Because $g_0(x) \in \{0, 1\}$ is
+    measurable (the set $\{F > 0\}$ is open) and bounded by $1$, and $2(n + 1) > n$, we have
+    $g_0(x) (1 + \|x\|^2)^{-(n + 1)} \in L^1(\R^n)$. Since $0 \le \eta' \le \eta$ and
+    $\eta - 1 < 0 = \eta'$, Proposition~\ref{prop:step} supplies $M \in \N$ with
+    $g_{\eta}(x) (1 + \|x\|^2)^{-M} \in L^1(\R^n)$.
+  \item If $m \ge 1$, the subcase $\eta < m$ is covered directly by the induction
+    hypothesis. If $m \le \eta < m + 1$, define $\eta' = (\eta - 1 + m)/2$. Then
+    $0 \le (2 m - 1)/2 \le \eta' < m$ and $\eta - 1 < \eta' \le \eta$ (since $m - 1 < \eta$
+    and $m \le \eta < m + 1$). Moreover $0 \le g_{\eta'} \le g_{\eta} + 1$ pointwise, so
+    $g_{\eta'} \in L^1_{\mathrm{loc}}(\R^n)$. The induction hypothesis gives
+    $g_{\eta'}(x) (1 + \|x\|^2)^{-M'} \in L^1(\R^n)$ for some $M' \in \N$, and
+    Proposition~\ref{prop:step} upgrades this to
+    $g_{\eta}(x) (1 + \|x\|^2)^{-M} \in L^1(\R^n)$ for some $M \in \N$.
+\end{itemize}
+Applying the result with $m = \lfloor \eta \rfloor + 1$ finishes the proof.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:weighted}]
+If $P = 0$, then $G_{\beta} \equiv 0$ and $M = 0$ suffices. Assume now that $P \ne 0$.
+Decompose each coefficient $c_{\mu} = a_{\mu} + i b_{\mu}$ ($a_{\mu}, b_{\mu} \in \R$) of
+$P(x) = \sum_{\mu} c_{\mu} x^{\mu}$ into real and imaginary parts, set
+$P_{\mathrm{re}}(x) = \sum_{\mu} a_{\mu} x^{\mu}$ and
+$P_{\mathrm{im}}(x) = \sum_{\mu} b_{\mu} x^{\mu}$, and form the real polynomial
+(\leandecl{normSqPoly}{4165})
+\[
+  F = P_{\mathrm{re}}^2 + P_{\mathrm{im}}^2 \in \R[x_1, \dots, x_n].
+\]
+For every $x \in \R^n$, we have
+$F(x) = (\mathrm{Re}\,P(x))^2 + (\mathrm{Im}\,P(x))^2 = \|P(x)\|^2 \ge 0$
+(\leandecl{evalReal\_normSqPoly}{4173}). In $\C[x_1, \dots, x_n]$, the image of $F$ factors
+as $P \cdot \overline{P}$, where $\overline{P} = P_{\mathrm{re}} - i P_{\mathrm{im}}$ is the
+coefficientwise conjugate of $P$; since $P \ne 0$ implies $\overline{P} \ne 0$ and
+$\C[x_1, \dots, x_n]$ is an integral domain, $F \ne 0$
+(\leandecl{normSqPoly\_ne\_zero}{4199}). Put $\eta = \beta / 2 > 0$. For every $x \in \R^n$,
+$F(x) > 0$ if and only if $P(x) \ne 0$, in which case
+$F(x)^{-\eta} = (\|P(x)\|^2)^{-\beta/2} = \|P(x)\|^{-\beta}$; thus $g_{\eta} = G_{\beta}$.
+Since $g_{\eta} \in L^1_{\mathrm{loc}}(\R^n)$, Corollary~\ref{cor:nonneg} yields $M \in \N$
+satisfying~\eqref{eq:weighted-L1} (\leandecl{integrable\_rpow\_norm\_poly\_weight}{4275}).
+\end{proof}
+
+\begin{proof}[Proof of Corollary~\ref{cor:main}]
+Note that $|H(x)| = G_1(x)$ for every $x \in \R^n$. Since $H \in L^1_{\mathrm{loc}}(\R^n)$
+implies $G_1 \in L^1_{\mathrm{loc}}(\R^n)$, Theorem~\ref{thm:weighted} with $\beta = 1$
+supplies $M \in \N$ such that
+\[
+  C_0 = \int_{\R^n} |H(x)| \, (1 + \|x\|^2)^{-M} \, dx < \infty.
+\]
+Recall the standard Schwartz seminorms
+$p_{k, m}(\varphi) = \sup_{x \in \R^n} \|x\|^k \|D^m \varphi(x)\|$ on $\Sch(\R^n, \C)$, and
+set $q_M(\varphi) = \max\bigl(p_{0, 0}(\varphi), p_{2 M, 0}(\varphi)\bigr)$. For any
+$\varphi \in \Sch(\R^n, \C)$ and $x \in \R^n$: if $\|x\| \le 1$, then
+$(1 + \|x\|^2)^M \le 2^M$ and
+$(1 + \|x\|^2)^M |\varphi(x)| \le 2^M p_{0, 0}(\varphi) \le 2^{M + 1} q_M(\varphi)$; if
+$\|x\| > 1$, then $(1 + \|x\|^2)^M \le (2 \|x\|^2)^M = 2^M \|x\|^{2 M}$, so
+$(1 + \|x\|^2)^M |\varphi(x)| \le 2^M p_{2 M, 0}(\varphi) \le 2^{M + 1} q_M(\varphi)$
+(\leandecl{schwartz\_\allowbreak{}weight\_bound}{4312}). Writing
+\[
+  |H(x) \varphi(x)|
+  = |H(x)| \, (1 + \|x\|^2)^{-M} \cdot (1 + \|x\|^2)^M |\varphi(x)|
+  \le 2^{M + 1} q_M(\varphi) \, |H(x)| \, (1 + \|x\|^2)^{-M},
+\]
+and observing that $H \varphi$ is almost everywhere strongly measurable (as $H$ is locally
+integrable on the second-countable space $\R^n$ and $\varphi$ is continuous), we deduce that
+$H \varphi \in L^1(\R^n, \C)$ for every $\varphi \in \Sch(\R^n, \C)$, with
+\[
+  \biggl|\int_{\R^n} H(x) \varphi(x) \, dx\biggr|
+  \le \int_{\R^n} |H(x) \varphi(x)| \, dx
+  \le 2^{M + 1} C_0 \, q_M(\varphi).
+\]
+Linearity of the Bochner--Lebesgue integral together with this finite-seminorm bound shows
+that $L(\varphi) = \int_{\R^n} H(x) \varphi(x) \, dx$ is a continuous $\C$-linear functional
+on $\Sch(\R^n, \C)$ (\leandecl{mathoverflow\_\allowbreak{}263092\_\allowbreak{}all\_schwartz}{4362}), while restricting
+to compactly supported $\varphi \in \Sch(\R^n, \C)$ yields
+\leandecl{mathoverflow\_\allowbreak{}263092}{4449}.
+\end{proof}
+
+\section{Remarks and Illustrative Examples}\label{sec:remarks}
+
+\begin{remark}[Genuine pole cancellation at roots of $b(s)$]
+Consider $P(x_1, x_2, x_3) = x_1^2 + x_2^2 + x_3^2$ on $\R^3$ (one of the examples in
+\cite[Note~(2)]{MO263092}). Passing to spherical coordinates gives
+$\int_{B(0, 1)} \|x\|^{-2} \, dx = 4 \pi < \infty$, so $H(x) = \|x\|^{-2}$ lies in
+$L^1_{\mathrm{loc}}(\R^3)$. For $Q(x) = \|x\|^2$ at $s_0 = -1$ (or equivalently
+$F(x) = \|x\|^4$ at $s_0 = -1/2$), the minimal Bernstein--Sato polynomial of $Q$ is
+$(s + 1)(s + 3/2)$ (and that of $F$ vanishes at $s_0 = -1/2$, as
+$\Delta(F^{s+1}) = 4(s + 1)(4s + 5) \|x\|^2 F^s$ and
+$\Delta^2(F^{s+1}) = 16(s + 1)(2s + 1)(4s + 3)(4s + 5) F^s$), reflecting the complex zero
+cone $\{x_1^2 + x_2^2 + x_3^2 = 0\} \subset \C^3$. Thus $k = \mathrm{ord}_{s_0}(b) \ge 1$
+occurs even in the simplest locally integrable examples; Lemma~\ref{lem:pole} cancels the
+factor $(s - s_0)^k$ automatically using only the real-variable assumption
+$H \in L^1_{\mathrm{loc}}(\R^n)$.
+\end{remark}
+
+\begin{remark}[Degenerate real singularities and unbounded zero loci]
+For $P(x, y) = x + i y^m$ ($m \ge 1$) on $\R^2$, $Z_{\R}(P) = \{(0, 0)\}$ and
+$1/P \in L^1_{\mathrm{loc}}(\R^2)$ for every $m \ge 1$, because
+$\int_{-1}^1 (x^2 + y^{2 m})^{-1/2} \, dx = 2\,\mathrm{arsinh}(|y|^{-m}) = O(1 + |\log |y||)$
+is integrable near $y = 0$. For $P(x, y) = (x - 1) + i (x y - 1)^m$ on $\R^2$, the real zero
+$(1, 1)$ coexists with the unbounded hyperbola $x y = 1$ along which $\mathrm{Im}\,P$
+vanishes to order $m$; and for $P(x, y, z) = (x - z^a) + i (y - z^b)$ on $\R^3$, the real
+zero locus is an unbounded algebraic curve. Theorem~\ref{thm:weighted} yields global
+weighted integrability $\int |P(x)|^{-1} (1 + \|x\|^2)^{-M} \, dx < \infty$ in all such
+cases uniformly, without coordinate changes or stratification. Note also that in
+Corollary~\ref{cor:main} only the zero-derivative Schwartz seminorms $p_{0, 0}$ and
+$p_{2 M, 0}$ appear: $L$ is a complex tempered Radon measure of order $0$, not merely a
+higher-order distribution.
+\end{remark}
+
+\begin{remark}[Sharpness of the polynomial hypothesis]
+Theorem~\ref{thm:weighted} and Corollary~\ref{cor:main} fail if $P$ is replaced by an
+arbitrary real-analytic (or even entire) function: for $f(x, y) = y^2 + e^{-2 x^2}$ on
+$\R^2$, the reciprocal $1/f$ is $C^{\infty}$ and positive on $\R^2$ (hence in
+$L^1_{\mathrm{loc}}(\R^2)$), yet
+$\int_{-1}^1 f(x, y)^{-1} \, dy = 2 e^{x^2} \arctan(e^{x^2}) \sim \pi e^{x^2}$ as
+$|x| \to \infty$, so $1/f$ grows faster than every polynomial weight and does not extend to
+$\Sch'(\R^2, \C)$ (testing against nonnegative Schwartz functions such as
+$e^{-(x^2 + y^2)/2}$ gives a divergent integral).
+\end{remark}
+
+\begin{remark}[Arbitrary $\beta > 0$ and boundary cases]
+For any nonzero $P \in \C[x_1, \dots, x_n]$, Theorem~\ref{thm:weighted} shows that for every
+$\beta > 0$ below the real log-canonical threshold
+$\mathrm{rlct}(P) = \sup\{\beta > 0 : \|P\|^{-\beta} \in L^1_{\mathrm{loc}}(\R^n)\}$, the
+function $\|P(x)\|^{-\beta}$ lies in $L^1\bigl(\R^n, (1 + \|x\|^2)^{-M} \, dx\bigr)$ for
+some $M \in \N$ and defines a positive tempered measure on $\R^n$. For Corollary~\ref{cor:main}
+($\beta = 1$, $\eta = 1/2 < 1$), only a single invocation of Proposition~\ref{prop:step}
+from $\eta' = 0$ is needed; general $\beta > 0$ requires $\lfloor \beta/2 \rfloor + 1$
+steps. The edge cases $P = 0$ (where $H \equiv 0$ and $L = 0$) and $n = 0$ (where
+$\R^0 = \{0\}$ carries counting measure of mass $1$, $P$ is constant, and
+$L(\varphi) = H(0) \varphi(0)$) are both handled unconditionally without extra hypotheses.
+\end{remark}
+
+\section{Formal Verification in Lean 4}\label{sec:lean}
+
+Every definition, lemma, and theorem in Sections~\ref{sec:bs}--\ref{sec:main} has been
+mechanically verified in Lean~4 (toolchain
+\texttt{leanprover/\allowbreak{}lean4:\allowbreak{}v4.35.0-rc2}) against Mathlib in the
+single self-contained 4,490-line module \texttt{Mathoverflow263092.lean}. The formalization
+depends on 17 fine-grained Mathlib modules:
+\begin{quote}\small\raggedright
+\texttt{Algebra.MvPolynomial.PDeriv},
+\texttt{Analysis.Analytic.Uniqueness},
+\texttt{Analysis.Calculus.ParametricIntegral},
+\texttt{Analysis.Complex.AbsMax},
+\texttt{Analysis.Complex.RemovableSingularity},
+\texttt{Analysis.Distribution.SchwartzSpace.Basic},
+\texttt{Analysis.InnerProductSpace.Calculus},
+\texttt{Analysis.SpecialFunctions.Complex.Analytic},
+\texttt{Analysis.SpecialFunctions.JapaneseBracket},
+\texttt{Analysis.SpecialFunctions.Pow.Deriv},
+\texttt{LinearAlgebra.Dimension.Finrank},
+\texttt{MeasureTheory.Constructions.Pi},
+\texttt{MeasureTheory.Function.LocallyIntegrable},
+\texttt{MeasureTheory.Integral.Bochner.ContinuousLinearMap},
+\texttt{MeasureTheory.Integral.IntegralEqImproper},
+\texttt{RingTheory.Localization.Away.Basic},
+\texttt{RingTheory.Localization.FractionRing}.
+\end{quote}
+The file compiles with \texttt{autoImplicit = false}, \texttt{relaxedAutoImplicit = false},
+\texttt{warningAsError = true}, and the Mathlib standard linter set enabled, with zero
+\texttt{sorry}, zero custom axioms, and zero \texttt{native\_decide} or \texttt{decide}
+calls. A standalone 103-line pure-Mathlib specification \texttt{Challenge.lean} was verified
+against \texttt{Solution.lean} with Lean's independent kernel \texttt{comparator} across all
+four exported theorems (\texttt{mathoverflow\_\allowbreak{}263092},
+\texttt{mathoverflow\_\allowbreak{}263092\_\allowbreak{}all\_schwartz},
+\texttt{integrable\_\allowbreak{}rpow\_\allowbreak{}norm\_\allowbreak{}poly\_weight}, and
+\texttt{bernstein\_\allowbreak{}sato\_\allowbreak{}functional\_\allowbreak{}equation}), confirming that each depends strictly
+on the three standard Lean axioms \texttt{propext}, \texttt{Classical.choice}, and
+\texttt{Quot.sound}. Table~\ref{tab:lean} summarizes the correspondence between this paper
+and \texttt{Mathoverflow263092.lean}.
+
+\begin{table}[ht]
+\centering
+\caption{Correspondence between mathematical results and declarations in
+\texttt{Mathoverflow263092.lean}.}\label{tab:lean}
+\small
+\begin{tabular}{@{}p{0.23\textwidth}>{\raggedright\arraybackslash}p{0.61\textwidth}r@{}}
+\toprule
+Paper reference & Lean~4 declaration(s) & Line \\
+\midrule
+Lemma~\ref{lem:weyl-comm} & \texttt{derivOp}, \texttt{mulOp}, \texttt{derivOp\_comm},
+  \texttt{derivOp\_mulOp\_comm} & 276 \\
+Eq.~\eqref{eq:weyl-mon-comm} & \texttt{weylMon}, \texttt{weylMon\_comm\_mulOp},
+  \texttt{weylMon\_comm\_derivOp} & 504 \\
+Lemma~\ref{lem:filtration} & \texttt{gammaSub}, \texttt{card\_weylIdx\_ge},
+  \texttt{finrank\_gammaSub\_le}, \texttt{weylMon\_mem\_gammaSub\_le} & 690 \\
+Lemma~\ref{lem:joseph} & \texttt{joseph\_vanishing} & 1009 \\
+Lemma~\ref{lem:subquot} & \texttt{subquotient\_finrank\_lower} & 1422 \\
+Lemma~\ref{lem:stab}, Eq.~\eqref{eq:bs-alg} & \texttt{exists\_cyclicWeyl\_stabilize},
+  \texttt{bernstein\_sato\_algebraic} & 1527 \\
+Eq.~\eqref{eq:listDeriv-F}, Thm.~\ref{thm:bs} & \texttt{listDeriv\_posCpow\_evalReal},
+  \texttt{bernstein\_sato\_pointwise}, \texttt{bernstein\_sato\_functional\_equation} & 4136 \\
+Eq.~\eqref{eq:ibp}, Lemma~\ref{lem:cutoff-bound} & \texttt{integral\_listDeriv\_mul},
+  \texttt{cutoffTerm}, \texttt{listDeriv\_monomial\_cutoff\_bound} & 2659 \\
+Lemma~\ref{lem:param-holo} & \texttt{differentiableOn\_integral\_posCpow},
+  \texttt{tendsto\_integral\_posCpow\_right} & 2987 \\
+Lemma~\ref{lem:pole} & \texttt{norm\_limit\_le\_of\_pow\_mul\_eq} & 3294 \\
+Prop.~\ref{prop:step}, Cor.~\ref{cor:nonneg} & \texttt{weighted\_integrable\_step},
+  \texttt{integrable\_rpow\_nonneg\_poly\_weight} & 3465 \\
+Theorem~\ref{thm:weighted} & \texttt{normSqPoly},
+  \texttt{integrable\_rpow\_norm\_poly\_weight} & 4275 \\
+Corollary~\ref{cor:main} & \texttt{recipPoly},
+  \texttt{mathoverflow\_263092\_all\_schwartz}, \texttt{mathoverflow\_263092} & 4449 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{thebibliography}{14}
+
+\bibitem{Atiyah1970}
+M.~F.~Atiyah, \emph{Resolution of singularities and division of distributions}, Comm.\ Pure
+Appl.\ Math.\ \textbf{23} (1970), 145--150.
+
+\bibitem{MSE2106303}
+M.~Barbato, \emph{Does the reciprocal of a polynomial define a tempered distribution when it
+is locally integrable?}, Mathematics Stack Exchange Question~2106303 (January~2017),
+\url{https://math.stackexchange.com/questions/2106303}.
+
+\bibitem{MO263092}
+M.~Barbato, \emph{Does the reciprocal of a polynomial define a tempered distribution when it
+is locally integrable?}, MathOverflow Question~263092 (February~2017),
+\url{https://mathoverflow.net/questions/263092}.
+
+\bibitem{Bernstein1971}
+I.~N.~Bernstein, \emph{Modules over a ring of differential operators. Study of the
+fundamental solutions of equations with constant coefficients}, Funct.\ Anal.\ Appl.\
+\textbf{5} (1971), no.~2, 89--101.
+
+\bibitem{Bernstein1972}
+I.~N.~Bernstein, \emph{The analytic continuation of generalized functions with respect to a
+parameter}, Funct.\ Anal.\ Appl.\ \textbf{6} (1972), no.~4, 273--285.
+
+\bibitem{BernsteinGelfand1969}
+I.~N.~Bernstein and S.~I.~Gel'fand, \emph{Meromorphic property of the functions
+$P^{\lambda}$}, Funct.\ Anal.\ Appl.\ \textbf{3} (1969), no.~1, 68--69.
+
+\bibitem{Bjork1979}
+J.-E.~Bj\"ork, \emph{Rings of Differential Operators}, North-Holland Mathematical Library,
+vol.~21, North-Holland, Amsterdam, 1979.
+
+\bibitem{Coutinho1995}
+S.~C.~Coutinho, \emph{A Primer of Algebraic $D$-Modules}, London Mathematical Society
+Student Texts, vol.~33, Cambridge University Press, Cambridge, 1995.
+
+\bibitem{GelfandShilov1964}
+I.~M.~Gel'fand and G.~E.~Shilov, \emph{Generalized Functions. Vol.~1: Properties and
+Operations}, Academic Press, New York--London, 1964.
+
+\bibitem{Hormander1958}
+L.~H\"ormander, \emph{On the division of distributions by polynomials}, Ark.\ Mat.\
+\textbf{3} (1958), 555--568.
+
+\bibitem{Igusa2000}
+J.-I.~Igusa, \emph{An Introduction to the Theory of Local Zeta Functions}, AMS/IP Studies in
+Advanced Mathematics, vol.~14, American Mathematical Society, Providence, RI, 2000.
+
+\bibitem{Joseph1977}
+A.~Joseph, \emph{A generalization of the Gelfand--Kirillov conjecture}, Amer.\ J.\ Math.\
+\textbf{99} (1977), no.~6, 1151--1165.
+
+\bibitem{Kashiwara1976}
+M.~Kashiwara, \emph{$B$-functions and holonomic systems. Rationality of roots of
+$B$-functions}, Invent.\ Math.\ \textbf{38} (1976/77), no.~1, 33--53.
+
+\bibitem{Lojasiewicz1959}
+S.~\L{}ojasiewicz, \emph{Sur le probl\`eme de la division}, Studia Math.\ \textbf{18}
+(1959), 87--136.
+
+\bibitem{Schwartz1966}
+L.~Schwartz, \emph{Th\'eorie des distributions}, nouvelle \'edition, Hermann, Paris, 1966.
+
+\end{thebibliography}
+
+\end{document}

@@ -1,0 +1,16 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "Mathoverflow263092.mathoverflow_263092",
+    "Mathoverflow263092.mathoverflow_263092_all_schwartz",
+    "Mathoverflow263092.integrable_rpow_norm_poly_weight",
+    "Mathoverflow263092.bernstein_sato_functional_equation"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ],
+  "enable_nanoda": true
+}
