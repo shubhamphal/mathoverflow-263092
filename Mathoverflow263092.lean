@@ -1,6 +1,5 @@
 module
 
-public import Mathlib.Algebra.MvPolynomial.Basic
 public import Mathlib.Algebra.MvPolynomial.PDeriv
 public import Mathlib.Analysis.Analytic.Uniqueness
 public import Mathlib.Analysis.Calculus.ParametricIntegral
@@ -149,21 +148,18 @@ private lemma liftRealPoly_ne_zero {n : ℕ} {F : MvPolynomial (Fin n) ℝ} (hF 
   intro h0
   apply hF
   ext d
-  rw [MvPolynomial.coeff_zero]
-  have hc := congr_arg (MvPolynomial.coeff d) h0
-  rw [liftRealPoly, MvPolynomial.coeff_map, MvPolynomial.coeff_zero, ← map_zero realToKs] at hc
-  exact realToKs_injective hc
+  have hc : realToKs (F.coeff d) = 0 := by
+    simpa [liftRealPoly, MvPolynomial.coeff_map] using congr_arg (fun q => q.coeff d) h0
+  simpa using realToKs_injective (hc.trans realToKs.map_zero.symm)
 
 private lemma liftRealPolyPs_ne_zero {n : ℕ} {F : MvPolynomial (Fin n) ℝ} (hF : F ≠ 0) :
     liftRealPolyPs F ≠ 0 := by
   intro h0
   apply hF
   ext d
-  rw [MvPolynomial.coeff_zero]
-  have hc := congr_arg (MvPolynomial.coeff d) h0
-  rw [liftRealPolyPs, MvPolynomial.coeff_map, MvPolynomial.coeff_zero,
-    ← map_zero Polynomial.C] at hc
-  exact Polynomial.C_injective hc
+  have hc : Polynomial.C (F.coeff d) = (0 : Ps) := by
+    simpa [liftRealPolyPs, MvPolynomial.coeff_map] using congr_arg (fun q => q.coeff d) h0
+  simpa using Polynomial.C_injective (hc.trans Polynomial.C_0.symm)
 
 private lemma natCast_Ks_ne_zero {m : ℕ} (hm : m ≠ 0) : (m : Ks) ≠ 0 := by
   intro h0
@@ -4222,10 +4218,10 @@ private lemma normSqPoly_ne_zero {n : ℕ} {P : MvPolynomial (Fin n) ℂ} (hP : 
     · rw [MvPolynomial.notMem_support_iff.mp h, Complex.zero_im]
   have hne : pre ≠ 0 ∨ pim ≠ 0 := by
     by_cases hr : (P.coeff d₀).re ≠ 0
-    · exact Or.inl fun h => hr (by rw [← hcoeff_re, h, MvPolynomial.coeff_zero])
+    · exact Or.inl fun h => hr (by simp [← hcoeff_re, h])
     · replace hr : (P.coeff d₀).re = 0 := not_ne_iff.mp hr
       have hi : (P.coeff d₀).im ≠ 0 := fun hi => hd₀ (Complex.ext hr hi)
-      exact Or.inr fun h => hi (by rw [← hcoeff_im, h, MvPolynomial.coeff_zero])
+      exact Or.inr fun h => hi (by simp [← hcoeff_im, h])
   -- Factor `map ofReal (pre^2 + pim^2) = P * conj(P) ≠ 0` in `MvPolynomial (Fin n) ℂ`
   intro hsum0
   let Pbar : MvPolynomial (Fin n) ℂ :=
@@ -4250,9 +4246,9 @@ private lemma normSqPoly_ne_zero {n : ℕ} {P : MvPolynomial (Fin n) ℂ} (hP : 
     linear_combination -(MvPolynomial.map Complex.ofRealHom pim) ^ 2 * hI2
   have hPbar0 : Pbar ≠ 0 := by
     intro hb0
-    have hcd := congr_arg (MvPolynomial.coeff d₀) hb0
-    simp only [Pbar, MvPolynomial.coeff_sub, MvPolynomial.coeff_map, Complex.ofRealHom_eq_coe,
-      MvPolynomial.coeff_C_mul, hcoeff_re, hcoeff_im, MvPolynomial.coeff_zero] at hcd
+    have hcd : (P.coeff d₀).re - Complex.I * (P.coeff d₀).im = 0 := by
+      simpa [Pbar, MvPolynomial.coeff_sub, MvPolynomial.coeff_map, Complex.ofRealHom_eq_coe,
+        MvPolynomial.coeff_C_mul, hcoeff_re, hcoeff_im] using congr_arg (fun q => q.coeff d₀) hb0
     have hre0 : (P.coeff d₀).re = 0 := by
       have h1 := congr_arg Complex.re hcd
       simpa only [Complex.sub_re, Complex.ofReal_re, Complex.mul_re, Complex.I_re,
