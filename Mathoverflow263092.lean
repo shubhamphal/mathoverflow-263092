@@ -4247,7 +4247,7 @@ private lemma normSqPoly_ne_zero {n : ℕ} {P : MvPolynomial (Fin n) ℂ} (hP : 
   have hPbar0 : Pbar ≠ 0 := by
     intro hb0
     have hcd : (P.coeff d₀).re - Complex.I * (P.coeff d₀).im = 0 := by
-      simpa [Pbar, sub_eq_add_neg, MvPolynomial.coeff_add, MvPolynomial.coeff_neg, MvPolynomial.coeff_map, Complex.ofRealHom_eq_coe,
+      simpa [Pbar, MvPolynomial.coeff_map, Complex.ofRealHom_eq_coe,
         MvPolynomial.coeff_C_mul, hcoeff_re, hcoeff_im] using congr_arg (fun q => q.coeff d₀) hb0
     have hre0 : (P.coeff d₀).re = 0 := by
       have h1 := congr_arg Complex.re hcd
